@@ -154,6 +154,7 @@ void vecchia_(
   arma::mat out(m, 1 + n_params * m * compute_derivative);
 #pragma omp for
   for(int i=1; i<n; i++){
+    out.zeros();
     // Fill subsets of locations, range
     int bsize = std::min(i+1,m);
     arma::mat locsub(2, bsize);
@@ -504,7 +505,7 @@ void vecchia_predict(
   omp_set_num_threads(num_threads);
 #endif
   const bool smoothness15 = (smoothness == 1.5);
-  const double diag_term = 1 + 1e-6;
+  const double diag_term = 1 + 1e-4;
   
   const int n_obs  = locs.n_cols;
   const int n_pred = predicted_locs.n_cols;

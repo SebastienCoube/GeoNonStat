@@ -50,8 +50,8 @@ PPPredict <- function(PP, vecchia_approx_chunk) {
 #' @examples
 #' # Recreating new data with less observations but same structure as example data
 #' locs <- cbind(rnorm(200), rnorm(200))
-#' X <- data.frame(matrix(rnorm(200*4), ncol=4))
-#' colnames(X) <- paste0("V", 1:4)
+#' X <- data.frame(matrix(rnorm(200*3), ncol=3))
+#' colnames(X) <- paste0("V", 1:3)
 #' testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))  
 #' testpredictions <- predict(processedGnsDemo, list("test" = testdata))
 predict.GeoNonStat <-  function(
@@ -84,6 +84,9 @@ predict.GeoNonStat <-  function(
       new_data_lists[[i]]$data_list$observed_field <- rep(NA_real_, nrow(new_data_lists[[i]]$observed_locs))
     }
     checkDataList(data_list = new_data_lists[[i]]$data_list, observed_locs = new_data_lists[[i]]$observed_locs)
+    compareDataList(
+      new_data_list = new_data_lists[[i]]$data_list, object = object, 
+      new_data_list_name = names(new_data_lists)[[i]])
     cat(names(new_data_lists)[i], " (", i, "/", length(new_data_lists), ") OK. ", sep = "")
   }
   new_data_lists <- lapply(new_data_lists, function(x)c(x$data_list, "observed_locs" = list(x$observed_locs)))
@@ -248,4 +251,17 @@ predict.GeoNonStat <-  function(
   }
   names(res) <- names(new_data_lists)
   return(res)
+}
+
+
+compareDataList <- function(new_data_list, object, new_data_list_name){
+  if(!identical(colnames(new_data_list$X), colnames(object$covariates$X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in X between prediction and train data")
+  )
+  if(!identical(colnames(new_data_list$noise_X), colnames(object$covariates$noise_X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in noise_X between prediction and train data")
+  )
+  if(!identical(colnames(new_data_list$range_X), colnames(object$covariates$range_X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in range_X between prediction and train data")
+  )
 }

@@ -618,10 +618,10 @@ processStates <- function(hm,
     )
     params$range_log_scale <- matrix(runif(1 + hm$anisotropic, hm$range$log_scale_bounds[1], hm$range$log_scale_bounds[1] + .3*(hm$range$log_scale_bounds[2]-hm$range$log_scale_bounds[1])))
     row.names(params$range_log_scale) <- c("range", "aniso")[seq_len(1 + hm$anisotropic)]
-    params$range_beta[-seq(ncol(covariates$range_X$X_locs)),1] <- 
+    params$range_beta[-seq(ncol(covariates$range_X$X_locs)),1] <-
       exp(.5*params$range_log_scale[1]) * rnorm(hm$range$PP$n_knots)
     if(hm$anisotropic){
-      params$range_beta[-seq(ncol(covariates$range_X$X_locs)),-1] <- 
+      params$range_beta[-seq(ncol(covariates$range_X$X_locs)),-1] <-
         exp(.5*params$range_log_scale[2]) * rnorm(2*hm$range$PP$n_knots)
     }
   }
@@ -1013,7 +1013,7 @@ summary.GeoNonStat <- function(object, burn_in = 0.1, ...) {
   } else {
     cat(
       "Non stationary with", res$noise_model$n_var_noise,
-      "explanatory variable(s) (+ intercept) and a PP\n"
+      "explanatory variable(s) (+ intercept) and a PP with range =", object$hierarchical_model$noise$PP$matern_range, "\n"
     )
   }
 
@@ -1034,7 +1034,7 @@ summary.GeoNonStat <- function(object, burn_in = 0.1, ...) {
   } else {
     cat(
       "Non stationary with", res$range_model$n_var_range,
-      "explanatory variable(s) (+ intercept) and a PP\n"
+      "explanatory variable(s) (+ intercept) and a PP with range =", object$hierarchical_model$range$PP$matern_range, "\n"
     )
   }
 

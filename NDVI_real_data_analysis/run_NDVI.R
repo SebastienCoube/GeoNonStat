@@ -23,8 +23,8 @@ plotPointillistPainting(train_test_split$train$observed_locs,
 
 # Model structures ####
 vecchia_approx <- createVecchia(observed_locs = train_test_split$train$observed_locs, m = number_NNGP_neighbors)
-PP_large <- createPP(vecchia_approx = vecchia_approx, matern_range = .1)
-PP_small <- createPP(vecchia_approx = vecchia_approx, matern_range = .05)
+PP_large <- createPP(vecchia_approx = vecchia_approx, matern_range = .16)
+PP_small <- createPP(vecchia_approx = vecchia_approx, matern_range = .08)
 
 # Run design ####
 run_design <- matrix(F, 4, 3)
@@ -38,7 +38,7 @@ print(run_design)
 scores <- NULL
 
 i=1
-for (i in seq(2, 4)) {
+for (i in seq(4)) {
   noise_PP <- NULL
   noise_log_scale_bounds = NULL
   if (run_design[i, "heterosk noise"]) {
@@ -67,7 +67,7 @@ for (i in seq(2, 4)) {
     object = geo_non_stat,
     n_threads_per_chain = n_threads,
     satisfying_ESS = 100, burn_in = .3,
-    satisfying_Gelman_Rubin = 1.1, iter_per_step = 300,
+    satisfying_Gelman_Rubin = 1.1, iter_per_step = 400,
     save_checkpoint_model = model_save_name,
     save_checkpoint_plots = diags_save_name
   )

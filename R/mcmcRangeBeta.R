@@ -1,9 +1,21 @@
+crazyLogRange <- function(log_range){
+  if(any(!is.finite(log_range)))return(TRUE)
+  if(nrow(log_range)>1){
+    if(any(abs((solveRangeReparamMat(TRUE)%*%log_range)[-1,])>10))return(TRUE)
+  }
+  return(FALSE)
+}
+
 # Samples the range and variance of the latent field 
 # using sufficient parametrization of the latent field 
 rangeBetaS <- function(state, hierarchical_model, vecchia_approx,
                        range_X, iter, iter_start, num_threads, 
                        fisher, n_MALA){
-  # # renewing momenta ####
+  # always lowering Metropolis stepsize
+  state$ker_var$range_beta_sufficient[1] <- updateKernel(
+    iter = iter, iter_start = iter_start,
+    kernel_value = state$ker_var$range_beta_sufficient[1], mult = -3) 
+  # renewing momenta ####
   state$momenta$range_beta_sufficient <-
     renewMomentum(state$momenta$range_beta_sufficient, .6)
   state$momenta$field_log_var_sufficient <-
@@ -40,10 +52,12 @@ rangeBetaS <- function(state, hierarchical_model, vecchia_approx,
     new_range_beta <- state$params$range_beta; new_range_beta[] <- move_forward[-1] 
     new_field_log_var <- state$params$field_log_var; new_field_log_var[] <- move_forward[1]
     # computing new Vecchia from new parameters ####
+    log_range <- t(computeLogRange(
+      range_beta = new_range_beta, PP = hierarchical_model$range$PP,
+      vecchia_approx = vecchia_approx, range_X = range_X))
+    if(crazyLogRange(log_range))return(state)
     vecchia_(
-      log_range = t(computeLogRange(
-        range_beta = new_range_beta, PP = hierarchical_model$range$PP,
-        vecchia_approx = vecchia_approx, range_X = range_X)),
+      log_range = log_range,
       locs = vecchia_approx$t_locs, NNarray = vecchia_approx$NNarray,
       smoothness = hierarchical_model$matern_smoothness,
       compute_derivative = TRUE, num_threads = num_threads,
@@ -85,39 +99,7 @@ rangeBetaS <- function(state, hierarchical_model, vecchia_approx,
       sparse_chol = state$stuff$proposed_sparse_chol, # changed
       range_log_scale = state$params$range_log_scale, field = state$params$field,
       hierarchical_model = hierarchical_model, vecchia_approx = vecchia_approx)
-    # debug ####
-    #if(iter %/% 10 == iter / 10){
-    #  par(mfrow = c(2, 2))
-    #  plot(c(state$params$field_log_var, state$params$range_beta), c(new_field_log_var,new_range_beta), 
-    #       xlab = "old params", ylab = "new params"
-    #       )
-    #  text(state$params$field_log_var, new_field_log_var, labels = "var")
-    #  abline(a=0, b=1)
-    #  print(new_field_log_var)
-    #  print(new_range_beta)
-    #  plot(
-    #    c(state$params$field_log_var, state$params$range_beta), 
-    #    moveForward(stepsize, current_params = c(new_field_log_var,new_range_beta), 
-    #                momentum = new_momentum, dens_grad = dens_grad_back, cond_mat = cond_mat) , 
-    #    xlab = "old params", ylab = "Move back from new params ")
-    #  abline(a = 0, b= 1)
-    #  testGradientRangeBetaS(dens_to_test = current_dens, range_beta = state$params$range_beta,
-    #                field_log_var = state$params$field_log_var, compressed_chol = state$stuff$compressed_chol,
-    #                grad_to_test = dens_grad, sparse_chol = state$stuff$sparse_chol,
-    #                num_threads = num_threads,
-    #                range_X, hierarchical_model, vecchia_approx, state = state)
-    #  testGradientRangeBetaS(dens_to_test = proposed_dens, range_beta = new_range_beta,
-    #               field_log_var = new_field_log_var, compressed_chol = state$stuff$proposed_compressed_chol,
-    #               grad_to_test = dens_grad_back, sparse_chol = state$stuff$proposed_sparse_chol,
-    #               num_threads = num_threads,
-    #               range_X, hierarchical_model, vecchia_approx, state = state)
-    #}
-    
     # Metropolis ####
-    # always lowering stepsize
-    state$ker_var$range_beta_sufficient[1] <- updateKernel(
-      iter = iter, iter_start = iter_start,
-      kernel_value = state$ker_var$range_beta_sufficient[1], mult = -3)  
     # computing ratio
     ratio <- proposed_dens - current_dens + proposed_momentum_dens - current_momentum_dens
     # updating fisher matrix
@@ -163,7 +145,12 @@ rangeBetaS <- function(state, hierarchical_model, vecchia_approx,
 rangeBetaA <- function(state, hierarchical_model, vecchia_approx,
                        range_X, iter, iter_start, num_threads, 
                        fisher, n_MALA){
-  # # renewing momenta ####
+  # always lowering Metropolis stepsize
+  state$ker_var$range_beta_ancillary[1] <- updateKernel(
+    iter = iter, iter_start = iter_start,
+    kernel_value = state$ker_var$range_beta_ancillary[1], mult = -3
+  )
+  # renewing momenta ####
   state$momenta$range_beta_ancillary =
     renewMomentum(state$momenta$range_beta_ancillary, .6)
   state$momenta$field_log_var_ancillary =
@@ -205,10 +192,12 @@ rangeBetaA <- function(state, hierarchical_model, vecchia_approx,
   new_range_beta[] <- move_forward[-1]
   new_field_log_var[] <- move_forward[1]
   # computing new Vecchia from new parameters ####
+  log_range <- t(computeLogRange(
+    range_beta = new_range_beta, PP = hierarchical_model$range$PP,
+    vecchia_approx = vecchia_approx, range_X = range_X))
+  if(crazyLogRange(log_range))return(state)
   vecchia_(
-    log_range = t(computeLogRange(
-      range_beta = new_range_beta, PP = hierarchical_model$range$PP,
-      vecchia_approx = vecchia_approx, range_X = range_X)),
+    log_range = log_range,
     locs = vecchia_approx$t_locs, NNarray = vecchia_approx$NNarray,
     smoothness = hierarchical_model$matern_smoothness,
     compute_derivative = TRUE, num_threads = num_threads,
@@ -283,11 +272,6 @@ rangeBetaA <- function(state, hierarchical_model, vecchia_approx,
   #}
   
   # Metropolis ####
-  # always lowering stepsize
-  state$ker_var$range_beta_ancillary[1] <- updateKernel(
-    iter = iter, iter_start = iter_start,
-    kernel_value = state$ker_var$range_beta_ancillary[1], mult = -3
-  )
   # computing ratio
   ratio <- proposed_dens - current_dens + proposed_momentum_dens - current_momentum_dens
   # updating fisher

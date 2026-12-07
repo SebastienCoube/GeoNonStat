@@ -30,7 +30,7 @@ updateKernel <- function(iter,
   kernel_value <-
     kernel_value +
     length(kernel_value) * mult / sqrt(10 + iter + iter_start)
-  kernel_value <- max(kernel_value, -20)
+  kernel_value <- max(kernel_value, -25)
   kernel_value <- min(kernel_value, 2)
   kernel_value
 }

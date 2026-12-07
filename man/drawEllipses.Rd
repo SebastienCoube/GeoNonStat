@@ -28,9 +28,9 @@ X <- processedGnsDemo$covariates$X$arg
 suppressWarnings(
   testdata <- splitData(locs,  list("X" = X, "noise_X"=X), plot=FALSE)
 )
-testpredictions <- predict(processedGnsDemo, testdata)
+testpredictions <- predict(processedGnsDemo, testdata["test_close"])
 plotPointillistPainting(locs = locs, field = X[,1], cex=20)
-drawEllipses(processedGnsDemo, testpredictions$test_close, correlation_level=0.7)
+drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.9)
 }
 \seealso{
 Other {Visualisations}:

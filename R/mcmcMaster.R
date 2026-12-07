@@ -282,7 +282,7 @@ automaticMcmc <- function(
   if(verbose) cat("Starting auto MCMC... ")
   while(worst_gr > satisfying_Gelman_Rubin | worst_ess < satisfying_ESS){
     cat(paste(mcmcCount(object), "iterations already done, worst Gelman Rubin R-hat =", 
-                  worst_gr, ", worst ESS =", worst_ess, ", going on for", iter_per_step, "more MCMC iterations."))
+                  worst_gr, ", worst ESS =", worst_ess, ", going on for", iter_per_step, "more MCMC iterations.\n"))
     object <- GeoNonStatMcmc(
       object,
       n_threads_per_chain = n_threads_per_chain,

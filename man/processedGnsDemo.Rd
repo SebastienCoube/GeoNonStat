@@ -20,16 +20,8 @@ generated for demonstration and examples purpose. MCMC has already run on
 this object.
 }
 \details{
-The data have been generated with the following code :
-
-\preformatted{
-  set.seed(123)
-  processedGnsDemo = GeoNonStatMcmc(
-    object = gnsDemo,
-    n_threads_per_chain = 1,
-    n_iterations = 55
-  )
-}
+The data have been generated with the code in 
+`data_raw/code_to_generate_example_data.R`
 }
 \examples{
 processedGnsDemo

@@ -142,9 +142,9 @@ computeLogRange <- function(range_beta,
                             PP = NULL) {
   Y <- range_beta
   if (ncol(range_beta) == 3) {
-    if(reparametrize)Y <- range_beta %*% rangeReparamMat(T)
+    if(reparametrize)Y <- range_beta %*% rangeReparamMat(TRUE)
   } else if (ncol(range_beta) == 1) {
-    if(reparametrize)Y <- range_beta * rangeReparamMat(F)
+    if(reparametrize)Y <- range_beta * rangeReparamMat(FALSE)
   } else {
     stop("range_beta is expected to have 1 (isotropic case) or 3 (anisotropic case) columns")
   }

@@ -45,10 +45,12 @@ rangeLogScaleS <- function(state, hierarchical_model, vecchia_approx,
       new_log_scale = new_range_log_scale, 
       n_knots = hierarchical_model$range$PP$n_knots)
     # computing new Vecchia from new parameters ####
+    log_range <- t(computeLogRange(
+      range_beta = new_range_beta, PP = hierarchical_model$range$PP,
+      vecchia_approx = vecchia_approx, range_X = range_X))
+    if(crazyLogRange(log_range))return(state)
     vecchia_(
-      log_range = t(computeLogRange(
-        range_beta = new_range_beta, PP = hierarchical_model$range$PP,
-        vecchia_approx = vecchia_approx, range_X = range_X)),
+      log_range = log_range,
       locs = vecchia_approx$t_locs, NNarray = vecchia_approx$NNarray,
       smoothness = hierarchical_model$matern_smoothness,
       compute_derivative = TRUE, num_threads = num_threads,
@@ -89,55 +91,6 @@ rangeLogScaleS <- function(state, hierarchical_model, vecchia_approx,
       field_log_var = state$params$field_log_var, 
       sparse_chol = state$stuff$proposed_sparse_chol, 
       field = state$params$field)
-    
-    #if(iter %/% 10 == iter / 10){
-    #  par(mfrow = c(3, 2))
-    #  plot(
-    #    state$params$range_log_scale, 
-    #    moveForward(stepsize, cond_mat, dens_grad_back, 
-    #                new_range_log_scale, momentum = new_momentum),
-    #    xlab = "current range log scale", ylab = "moving back proposed range log scale"
-    #  )
-    #  abline(a=0, b=1)
-    #  plot(
-    #    state$params$range_beta, 
-    #    movePPCoeff(n_knots = hierarchical_model$range$PP$n_knots, 
-    #                beta = new_range_beta, 
-    #                log_scale = new_range_log_scale, 
-    #                new_log_scale = moveForward(stepsize, cond_mat, dens_grad_back, 
-    #                                                  new_range_log_scale, momentum = new_momentum)),
-    #    xlab = "current range beta", ylab = "moving back proposed range beta"
-    #  )
-    #  abline(a=0, b=1)
-    #  testrangePPLogLikGradS(
-    #    range_beta = state$params$range_beta, 
-    #    grad_to_test = grad_PP, 
-    #    dens_to_test = current_dens, 
-    #    num_threads = num_threads, 
-    #    hierarchical_model = hierarchical_model, range_X = range_X,
-    #    vecchia_approx = vecchia_approx, state = state)
-    #  testrangePPLogLikGradS(
-    #    range_beta = new_range_beta, 
-    #    grad_to_test = grad_PP_back, 
-    #    dens_to_test = proposed_dens, 
-    #    num_threads = num_threads, 
-    #    hierarchical_model = hierarchical_model, range_X = range_X,
-    #    vecchia_approx = vecchia_approx, state = state)
-    #  testGradientLogScaleS(
-    #    range_log_scale = state$params$range_log_scale, 
-    #    range_beta = state$params$range_beta, 
-    #    grad_to_test = dens_grad, 
-    #    dens_to_test = current_dens, 
-    #    num_threads = num_threads, 
-    #    hierarchical_model = hierarchical_model, range_X = range_X,
-    #    vecchia_approx = vecchia_approx, state = state)
-    #  testGradientLogScaleS(
-    #    range_log_scale = new_range_log_scale, range_beta = new_range_beta, 
-    #    grad_to_test = dens_grad_back, dens_to_test = proposed_dens, 
-    #    num_threads = num_threads, hierarchical_model = hierarchical_model, range_X = range_X,
-    #    vecchia_approx = vecchia_approx, state = state)
-    #}
-    
     # Metropolis ####
     ratio <- proposed_dens - current_dens + proposed_momentum_dens - current_momentum_dens
     if (!is.nan(ratio)) {
@@ -214,10 +167,12 @@ rangeLogScaleA <- function(state, hierarchical_model, vecchia_approx,
       new_log_scale = new_range_log_scale,
       n_knots = hierarchical_model$range$PP$n_knots)
     # computing new Vecchia from new parameters ####
+    log_range <- t(computeLogRange(
+      range_beta = new_range_beta, PP = hierarchical_model$range$PP,
+      vecchia_approx = vecchia_approx, range_X = range_X))
+    if(crazyLogRange(log_range))return(state)
     vecchia_(
-      log_range = t(computeLogRange(
-        range_beta = new_range_beta, PP = hierarchical_model$range$PP,
-        vecchia_approx = vecchia_approx, range_X = range_X)),
+      log_range = log_range,
       locs = vecchia_approx$t_locs, NNarray = vecchia_approx$NNarray,
       smoothness = hierarchical_model$matern_smoothness,
       compute_derivative = TRUE, num_threads = num_threads,
@@ -262,58 +217,6 @@ rangeLogScaleA <- function(state, hierarchical_model, vecchia_approx,
       vecchia_approx = vecchia_approx
     )
 
-    # if(iter %/% 10 == iter / 10){
-    #   par(mfrow = c(3, 2))
-    #   plot(
-    #     state$params$range_log_scale,
-    #     moveForward(stepsize, cond_mat, dens_grad_back,
-    #                 new_range_log_scale, momentum = new_momentum),
-    #     xlab = "current range log scale", ylab = "moving back proposed range log scale"
-    #   )
-    #   abline(a=0, b=1)
-    #   plot(
-    #     state$params$range_beta,
-    #     movePPCoeff(n_knots = hierarchical_model$range$PP$n_knots,
-    #                 beta = new_range_beta,
-    #                 log_scale = new_range_log_scale,
-    #                 new_log_scale = moveForward(stepsize, cond_mat, dens_grad_back,
-    #                                                   new_range_log_scale, momentum = new_momentum)),
-    #     xlab = "current range beta", ylab = "moving back proposed range beta"
-    #   )
-    #   abline(a=0, b=1)
-    #   testrangePPLogLikGradA(
-    #     range_beta = state$params$range_beta, field = state$params$field, 
-    #     sparse_chol = state$stuff$sparse_chol,
-    #     grad_to_test = grad_PP,
-    #     dens_to_test = current_dens,
-    #     num_threads = num_threads,
-    #     hierarchical_model = hierarchical_model, range_X = range_X,
-    #     vecchia_approx = vecchia_approx, state = state)
-    #   testrangePPLogLikGradA(
-    #     range_beta = new_range_beta, field = new_field, 
-    #     sparse_chol = state$stuff$proposed_sparse_chol,
-    #     grad_to_test = grad_PP_back,
-    #     dens_to_test = proposed_dens,
-    #     num_threads = num_threads,
-    #     hierarchical_model = hierarchical_model, range_X = range_X,
-    #     vecchia_approx = vecchia_approx, state = state)
-    #   testGradientLogScaleA(
-    #     field = state$params$field, 
-    #     range_log_scale = state$params$range_log_scale, 
-    #     range_beta = state$params$range_beta, 
-    #     grad_to_test = dens_grad, 
-    #     dens_to_test = current_dens, 
-    #     num_threads = num_threads, 
-    #     hierarchical_model = hierarchical_model, range_X = range_X,
-    #     vecchia_approx = vecchia_approx, state = state)
-    #   testGradientLogScaleA(
-    #     field = state$params$field, 
-    #     range_log_scale = new_range_log_scale, range_beta = new_range_beta, 
-    #     grad_to_test = dens_grad_back, dens_to_test = proposed_dens, 
-    #     num_threads = num_threads, hierarchical_model = hierarchical_model, range_X = range_X,
-    #     vecchia_approx = vecchia_approx, state = state)
-    #   
-    # }
 
      # Metropolis ####
      ratio <- proposed_dens - current_dens + proposed_momentum_dens - current_momentum_dens
