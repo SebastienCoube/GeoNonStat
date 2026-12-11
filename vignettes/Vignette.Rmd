@@ -19,12 +19,11 @@ editor_options:
 ---
 
 <!--
-  The MCMC is too long to run during R CMD check. The chunks running the MCMC,
-  estimate() and predict() are not evaluated: their results are loaded from
-  inst/extdata/vignette_fit.rds, created by
-  data_raw/code_to_generate_vignette_fit.R.
-  If you change the code of the chunks before the "plan" chunk, run that
-  script again.
+# Pour SEB : pour regénérer les données :
+# Modifier le code de la vignette + le code ci-dessous en fonction. 
+# Exécuter ce fichier
+# Re-build le package (Build > More > clean and install)
+# Regénérer la vignette
 -->
 
 ```{r, include = FALSE}

@@ -8,6 +8,13 @@
 # vignette itself (every chunk before the "plan" chunk), so the object rebuilt
 # in the vignette is exactly the one fitted here.
 
+
+# Pour SEB : pour regénérer les données :
+# Modifier le code de la vignette + le code ci-dessous en fonction. 
+# Exécuter ce fichier
+# Re-build le package (Build > More > clean and install)
+# Regénérer la vignette
+
 # 1. Setup: run the vignette code up to the "plan" chunk -----------------------
 vignette_code <- knitr::purl("vignettes/Vignette.Rmd", output = tempfile(),
                              quiet = TRUE, documentation = 1)
