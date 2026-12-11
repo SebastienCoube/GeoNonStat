@@ -67,6 +67,8 @@ traceOneParam <- function(name, records, start, end, nrow, ncol, xlim, color_lin
   par(mfrow = c(nrow, ncol))
 
   to_be_plotted <- matrix(0, nrow(records[[1]][[1]]), length(records))
+  # x axis: MCMC iteration numbers (burn-in excluded)
+  iterations <- seq(xlim[1], length.out = nrow(to_be_plotted))
   # Iterate over columns
   for (col in seq(start, end)) {
     namecol <- colnames(records[[1]][[name]])[col]
@@ -74,7 +76,9 @@ traceOneParam <- function(name, records, start, end, nrow, ncol, xlim, color_lin
       to_be_plotted[,i] <- records[[i]][[name]][,col]
     }
     graphics::matplot(
-      to_be_plotted,
+      x = iterations,
+      y = to_be_plotted,
+      xlim = xlim,
       type = "l",
       lty = 1,
       lwd = 2,
