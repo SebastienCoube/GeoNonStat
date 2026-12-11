@@ -494,8 +494,8 @@ ellipseMahalanobis <- function(Sigma, x) {
 #' @examples
 #' # Recreating new data with less observations but same structure as example data
 #' locs <- cbind(rnorm(200), rnorm(200))
-#' X <- data.frame(matrix(rnorm(200*4), ncol=4))
-#' colnames(X) <- paste0("V", 1:4)
+#' X <- data.frame(matrix(rnorm(200*3), ncol=3))
+#' colnames(X) <- paste0("V", 1:3)
 #' testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))  
 #' testpredictions <- predict(processedGnsDemo, list("testdata" = testdata))
 #' plotGeoNonStatPrediction(testpredictions$testdata,  "field", "mean")
