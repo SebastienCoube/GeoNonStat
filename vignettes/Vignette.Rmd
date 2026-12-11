@@ -44,6 +44,11 @@ The model has three parts:
 - an **independent Gaussian noise**. Its variance can vary in space too (heteroskedasticity).
 
 The model is fitted with MCMC, using a Vecchia approximation to scale to large data sets.
+
+
+![Workflow of a model validation with train/test split](schema_workflow_validation.png)
+![Workflow of a model inference on full data and prediction on new locations](schema_workflow_inference.png)
+
 This vignette goes through the whole workflow: data preparation, model setup, MCMC run, estimation, prediction, model comparison and visualization.
 
 ```{r}
@@ -84,7 +89,7 @@ X <- data.frame(
   X3 = rnorm(n_obs)
 )
 
-simulation_PP <- createPP(simulation_vecchia, matern_range = .25, plot = FALSE)
+simulation_PP <- createPP(simulation_vecchia, matern_range = .5, plot = FALSE)
 
 gns_simulator <- createGnsSimulator(
   vecchia_approx = simulation_vecchia,
@@ -107,7 +112,7 @@ true_params <- createGnsSimulatorParameters(
   verbose = FALSE
 )
 true_params$X_coeff[] <- 0
-true_params$range_X_coeff[1, 1] <- -2
+true_params$range_X_coeff[1, 1] <- -3
 
 fake_data <- simulateGnsData(gns_simulator = gns_simulator,
                              gns_params = true_params,
@@ -165,8 +170,7 @@ If the log-variance of a PP collapses to very low values during the MCMC, run th
 ```{r PP}
 my_PP <- createPP(
   vecchia_approx = my_vecchia,
-  matern_range = .1,
-  knots = 50,
+  matern_range = .5,
   plot = TRUE
 )
 ```
@@ -213,7 +217,7 @@ The argument `n_threads_per_chain` of the MCMC functions sets the number of thre
 `GeoNonStatMcmc()` runs a given number of iterations on each chain:
 
 ```{r mcmc-fixed, eval = FALSE}
-myobj <- GeoNonStatMcmc(myobj, n_iterations = 200, n_threads_per_chain = 2)
+myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
 ```
 
 #### Runs until conditions are satisfied

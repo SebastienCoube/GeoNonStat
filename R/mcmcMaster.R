@@ -285,7 +285,7 @@ automaticMcmc <- function(
     if(!is.null(save_checkpoint_plots)) grDevices::dev.off()
     worst_gr <- mcmc_diags$worst$value[match("Point.est..Gelman", mcmc_diags$worst$criterium)]
     worst_ess <- mcmc_diags$worst$value[match("ess", mcmc_diags$worst$criterium)]
-    if(!is.null(save_checkpoint_model)){saveRDS(object, save_checkpoint_model)}
+    if(!is.null(save_checkpoint_model)){saveRDS(object, file=save_checkpoint_model)}
   }
   cat(paste("Stopping at", mcmcCount(object), "iterations, worst Gelman Rubin R-hat =", 
                 worst_gr, ", worst ESS =", worst_ess))
