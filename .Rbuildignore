@@ -8,3 +8,4 @@ data_raw/
 ^\.claude$
 NDVI_real_data_analysis
 vignettes_old/
+^README\.md$
