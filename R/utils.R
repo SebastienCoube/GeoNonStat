@@ -75,8 +75,8 @@ decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
   )
 }
 
-#' Reparametrization matrix for the range parameters
-#' @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+# Reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
 rangeReparamMat <- function(anisotropic = FALSE)
 {
   if(anisotropic) {
@@ -86,8 +86,8 @@ rangeReparamMat <- function(anisotropic = FALSE)
   }
 }
 
-#' Inverse reparametrization matrix for the range parameters
-#' @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+# Inverse reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
 solveRangeReparamMat <- function(anisotropic = FALSE){
   solve(rangeReparamMat(anisotropic))
 }

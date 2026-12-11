@@ -228,7 +228,9 @@ GeoNonStatMcmc <- function(
 #' first records that should be removed before computing diagnostics. Default to 0.1
 #' @param verbose logical, default to TRUE. Should additional informations be printed ?
 #' @param save_checkpoint_model character, default to NULL. Path and name of the file
-#' to save model checkpoints
+#' to save model at checkpoints. If NULL, no model saved at checkpoints.
+#' @param save_checkpoint_plots character, default to NULL. Path and name of the file
+#' to save plots at checkpoints. If NULL, no plot saved at checkpoints.
 #' @details The MCMC is run using [future::plan()].
 #'
 #' \preformatted{

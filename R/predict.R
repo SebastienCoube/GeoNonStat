@@ -20,8 +20,7 @@ rbind_by_name <- function(x) {
   res
 }
 
-#' Predicts a PP over new spatial locations
-#' @returns a PP
+# Predicts a PP over new spatial locations
 PPPredict <- function(PP, vecchia_approx_chunk) {
   if (is.null(PP)) return(NULL)
   return(createPP(

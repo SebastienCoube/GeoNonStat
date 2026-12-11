@@ -1,6 +1,6 @@
 # TODO redundant checks ?
 
-#' Check format of data list
+# Check format of data list
 checkDataList <- function(data_list, observed_locs){
   if(!is.list(data_list))stop("data_list must be a list.")
   if(!("observed_field" %in%names(data_list))) stop("data_list must contain a vector `observed_field`.")
