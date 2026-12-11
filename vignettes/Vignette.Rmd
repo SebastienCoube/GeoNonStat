@@ -184,7 +184,7 @@ The summarized parameters are:
 ```{r}
 head(myest$summaries$hyperparameters$noise_beta)
 ```
-```
+
 The model comparison criteria are computed per observation, then aggregated over the train data.
 ```{r}
 names(myest$scores)
@@ -198,7 +198,7 @@ print("possible parameters to plot")
 names(myest$summaries$at_observed_locs)
 print("possible statistics to plot from paramter")
 colnames(myest$summaries$at_observed_locs$field)
-plotGeoNonStatEstimation(object = myobj, estimation = myest, which_parameter = "field", which_summary = "mean")
+plotEstimation(object = myobj, estimation = myest, which_parameter = "field", which_summary = "mean")
 ```
 
 ## Predict the model on new datasets
@@ -225,7 +225,7 @@ testpredictions$testclose$scores$aggregated
 We can plot predictions, again by chosing the parameter and the statistic of the parameter to be plotted.
 
 ```{r}
-plotGeoNonStatPrediction(testpredictions$testclose, which_parameter = "field", which_summary = "mean")
+plotPrediction(testpredictions$testclose, which_parameter = "field", which_summary = "mean")
 ```
 
 
@@ -233,7 +233,7 @@ Correlation ellipses help visualize anisotropy. The ellipse contour corresponds 
 
 
 ```{r}
-plotGeoNonStatEstimation(myobj, myest, which_parameter = "field", which_summary = "mean")
+plotEstimation(myobj, myest, which_parameter = "field", which_summary = "mean")
 drawEllipses(myobj, testpredictions$testclose, correlation_level = 0.99)
 ```
 

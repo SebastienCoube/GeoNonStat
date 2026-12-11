@@ -319,8 +319,8 @@ getColorsCat <- function(n, alpha = FALSE) {
 #' @param legend logical, default to TRUE. Add legend ?
 #' @param ... additional graphical parameters, sent to `plot` or,
 #' if `add=TRUE`, to `points`
-#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
-#' \code{\link{plotGeoNonStatPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' \code{\link{plotPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
 #' \code{\link{plotRecords}}
 #' @returns a plot component (a `plot` if `add == FALSE`, `points` if `add ==TRUE`)
 #' @export
@@ -405,8 +405,8 @@ pointillistColorscale <- function(field, scalename = "",
 #' the output of `predict.GeoNonStat`
 #' @param correlation_level numeric value, between 0 and 1, resize the ellipses according 
 #' to correlation of the spatial kernel. Default to .1
-#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
-#' \code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 #' \code{\link{plot.PP}}, \code{\link{plotRecords}}
 #' @returns a plot object
 #' @export
@@ -483,7 +483,7 @@ ellipseMahalanobis <- function(Sigma, x) {
 #' statistics of the summaries of the prediction object : 
 #' "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
-#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
 #' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 #' \code{\link{plotRecords}}
 #' @returns a plot
@@ -496,8 +496,8 @@ ellipseMahalanobis <- function(Sigma, x) {
 #' colnames(X) <- paste0("V", 1:3)
 #' testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))  
 #' testpredictions <- predict(processedGnsDemo, list("testdata" = testdata))
-#' plotGeoNonStatPrediction(testpredictions$testdata,  "field", "mean")
-plotGeoNonStatPrediction <- function(
+#' plotPrediction(testpredictions$testdata,  "field", "mean")
+plotPrediction <- function(
     prediction_block, which_parameter, which_summary, main = "automatic"){
   sums <- prediction_block$summaries
   if(is.null(which_parameter) || !(which_parameter %in% names(sums))) {
@@ -526,16 +526,16 @@ plotGeoNonStatPrediction <- function(
 #' @param which_summary summary to plot, default to "mean". On of the available 
 #' statistics of estimation object : "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
-#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatPrediction}}, 
+#' @seealso Other useful visualisation functions: \code{\link{plotPrediction}}, 
 #' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 #' \code{\link{plotRecords}}
 #' @returns a plot
 #' @export
 #'
 #' @examples
-#' plotGeoNonStatEstimation(object = processedGnsDemo, 
+#' plotEstimation(object = processedGnsDemo, 
 #'                          which_parameter = "field", which_summary = "mean")
-plotGeoNonStatEstimation <- function(
+plotEstimation <- function(
     object, 
     estimation = NULL, 
     which_parameter = NULL, 

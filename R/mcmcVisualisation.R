@@ -117,8 +117,8 @@ splitIntervals <- function(total_size, starts, nmax = 16) {
 #' object 
 #'
 #' @returns NULL
-#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}},
-#' \code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}},
+#' \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 #' \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 #' 
 #' @export

@@ -33,7 +33,7 @@ plotPointillistPainting(locs = locs, field = X[,1], cex=20)
 drawEllipses(processedGnsDemo, prediction_block = testpredictions$test_close, 0.3)
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
-\code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+Other useful visualisation functions: \code{\link{plotEstimation}}, 
+\code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 \code{\link{plot.PP}}, \code{\link{plotRecords}}
 }

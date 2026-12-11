@@ -38,7 +38,7 @@ locs <- matrix(runif(2000), ncol = 2)
 plotPointillistPainting(locs = locs, field = rnorm(1000))
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
-\code{\link{plotGeoNonStatPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
+Other useful visualisation functions: \code{\link{plotEstimation}}, 
+\code{\link{plotPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
 \code{\link{plotRecords}}
 }

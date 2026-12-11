@@ -841,10 +841,8 @@ processStates <- function(hm,
 #' summary(myobj)
 #' myobj
 GeoNonStat <- function(vecchia_approx,
-                       # spatial locations
                        data_list,
                        matern_smoothness = 1.5,
-                       # Matern smoothness
                        anisotropic = FALSE,
                        n_chains = 2,
                        range_PP = NULL,

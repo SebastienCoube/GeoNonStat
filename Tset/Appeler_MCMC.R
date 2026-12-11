@@ -147,15 +147,15 @@ print("DOOOONE")
 # Estimation
 
 estimation <- estimate(object = geo_non_stat)
-plotGeoNonStatEstimation(object = geo_non_stat, estimation = estimation,
+plotEstimation(object = geo_non_stat, estimation = estimation,
                          which_parameter = "field", which_summary = "mean")
-plotGeoNonStatEstimation(object = geo_non_stat, estimation = estimation,
+plotEstimation(object = geo_non_stat, estimation = estimation,
                          which_parameter = "field", which_summary = "sd")
-plotGeoNonStatEstimation(object = geo_non_stat, estimation = estimation,
+plotEstimation(object = geo_non_stat, estimation = estimation,
                          which_parameter = "noise_PP", which_summary = "mean")
-plotGeoNonStatEstimation(object = geo_non_stat, estimation = estimation,
+plotEstimation(object = geo_non_stat, estimation = estimation,
                          which_parameter = "noise_log_var", which_summary = "mean")
-plotGeoNonStatEstimation(object = geo_non_stat, estimation = estimation,
+plotEstimation(object = geo_non_stat, estimation = estimation,
                          which_parameter = "range", which_summary = "mean")
 dev.off()
 plot(fake_data$hidden_fields$log_range_field[,1], estimation$summaries$at_observed_locs$range[,"mean"])
@@ -190,7 +190,7 @@ abline(a=0, b=1)
 # )
 # 
 # # plotting noise variance predictions
-# plotGeoNonStatPrediction(prediction_block = prediction$prediction_grid1, 
+# plotPrediction(prediction_block = prediction$prediction_grid1, 
 #                          which_parameter = "field", which_summary = "mean")
 # drawEllpises(object = geo_non_stat, prediction_block = prediction$ellipse_grid, 
 #              correlation_level = .5)

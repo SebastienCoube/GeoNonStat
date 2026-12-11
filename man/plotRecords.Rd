@@ -27,7 +27,7 @@ Trace the records of a processed GeoNonStat object
 plotRecords(processedGnsDemo)
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}},
-\code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+Other useful visualisation functions: \code{\link{plotEstimation}},
+\code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 }
