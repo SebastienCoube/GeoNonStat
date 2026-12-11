@@ -38,7 +38,7 @@ print(run_design)
 scores <- NULL
 
 i=1
-for (i in seq(4)) {
+for (i in seq(4, 4)) {
   noise_PP <- NULL
   noise_log_scale_bounds = NULL
   if (run_design[i, "heterosk noise"]) {

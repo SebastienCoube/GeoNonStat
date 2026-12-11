@@ -1,7 +1,7 @@
 crazyLogRange <- function(log_range){
   if(any(!is.finite(log_range)))return(TRUE)
   if(nrow(log_range)>1){
-    if(any(abs((solveRangeReparamMat(TRUE)%*%log_range)[-1,])>10))return(TRUE)
+    if(any(abs((solveRangeReparamMat(TRUE)%*%log_range)[-1,])>5))return(TRUE)
   }
   return(FALSE)
 }
