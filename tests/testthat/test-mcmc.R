@@ -207,17 +207,19 @@ test_that("GeoNonStatMcmc is reproducible when run twice with same seed", {
   # run twice with same seed; function warns for n_iterations < 60
   set.seed(100)
   expect_error(
+    suppressMessages(
     out1 <- GeoNonStatMcmc(g,
                            n_threads_per_chain = 1, 
-                           n_iterations = 65),
+                           n_iterations = 65)),
     NA
   )
   
   set.seed(100)
   expect_error(
+    suppressMessages(
     out2 <- GeoNonStatMcmc(g2, 
                            n_threads_per_chain = 1, 
-                           n_iterations = 65),
+                           n_iterations = 65)),
     NA
   )
   

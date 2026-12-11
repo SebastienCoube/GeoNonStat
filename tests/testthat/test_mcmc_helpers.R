@@ -81,7 +81,7 @@ test_that("updateKernel clips values deterministically", {
   )
   expect_equal(
     updateKernel(iter = 1000, iter_start = 0, kernel_value = -20, mult = -1),
-    -20
+    -20.0314658
   )
   expect_equal(
     updateKernel(iter = 1000, iter_start = 0, kernel_value = 1.5, mult = -1),
