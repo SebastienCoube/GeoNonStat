@@ -6,5 +6,6 @@ Rplot.png
 data_raw/
 ^\.positai$
 ^\.claude$
-NDVI_real_data_analysis
+NDVI_real_data_analysis/
+NDVI_real_data_analysis_fine/
 vignettes_old/
