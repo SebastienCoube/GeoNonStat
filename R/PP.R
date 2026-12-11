@@ -52,6 +52,7 @@ knotsFromKmeans <- function(knots_number, locs) {
 #' @export
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(10000), runif(10000)), 10)
 #' # automatic
 #' pepito <- createPP(vecchia_approx)
@@ -246,6 +247,7 @@ createPP <- function(vecchia_approx,
 #' @aliases PP
 #' @method summary PP
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' summary(pepito)
@@ -271,6 +273,7 @@ summary.PP <- function(object, ...) {
 #' @export
 #' @keywords internal
 #' @examples
+#' set.seed(42)
 #' vecchia <- createVecchia(cbind(runif(1000), runif(1000)))
 #' pepito <- createPP(vecchia, plot = FALSE)
 #' varLossPP(pepito)

@@ -31,6 +31,7 @@ Multiply the concatenation of a matrix of covariates and a PP by a matrix
 `(X|PP) %*% Y`
 }
 \examples{
+set.seed(42)
 locs <- cbind(runif(1000), runif(1000))
 locs <- rbind(locs, locs)
 vecchia_approx <- createVecchia(locs, 12)

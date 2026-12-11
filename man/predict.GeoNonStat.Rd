@@ -36,8 +36,6 @@ testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))
 testpredictions <- predict(processedGnsDemo, list("test" = testdata))
 }
 \seealso{
-Other {functions for model validation}:
-\code{\link[=plotSplit]{plotSplit()}},
-\code{\link[=splitData]{splitData()}}
+Other useful functions for model validation: \code{\link{splitData}},
+\code{\link{plotSplit}}
 }
-\concept{{functions for model validation}}

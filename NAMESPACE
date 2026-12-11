@@ -36,10 +36,11 @@ export(momentumDens)
 export(moveForward)
 export(movePPCoeff)
 export(naiveGreedyColoring)
-export(plotGeoNonStatEstimation)
-export(plotGeoNonStatPrediction)
+export(plotEstimation)
 export(plotKnotsPP)
 export(plotPointillistPainting)
+export(plotPrediction)
+export(plotRecords)
 export(plotSplit)
 export(pointillistColorscale)
 export(predictiveDensity)
@@ -55,7 +56,6 @@ export(splitData)
 export(splitSummary)
 export(squaredError)
 export(summarizeRecords)
-export(tracePlots)
 export(updateFisher)
 export(varLossPP)
 export(xPPCrossprod)
@@ -104,6 +104,7 @@ importFrom(graphics,
   par,
   plot,
   points,
+  rect,
   text
 )
 importFrom(matrixStats,

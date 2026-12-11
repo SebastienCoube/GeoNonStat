@@ -37,8 +37,6 @@ locslist <- list("train" = list("observed_locs"=locs[1:1900,]),
 plotSplit(locslist)
 }
 \seealso{
-Other {functions for model validation}:
-\code{\link[=predict.GeoNonStat]{predict.GeoNonStat()}},
-\code{\link[=splitData]{splitData()}}
+Other useful functions for model validation: \code{\link{predict.GeoNonStat}},
+\code{\link{splitData}}
 }
-\concept{{functions for model validation}}

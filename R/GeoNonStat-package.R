@@ -36,6 +36,6 @@
 #' @importFrom FNN get.knn
 #' @importFrom coda effectiveSize
 #' @importFrom stats dist dnorm kmeans lm median model.matrix quantile sd var vcov
-#' @importFrom graphics plot abline barplot hist layout legend lines par points text matplot
+#' @importFrom graphics plot abline barplot hist layout legend lines par points text matplot rect
 #' @useDynLib GeoNonStat, .registration = TRUE
 "_PACKAGE"

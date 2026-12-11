@@ -180,31 +180,19 @@ GeoNonStatMcmc <- function(
   chains <- seq_along(object$states)
 
   res <- future.apply::future_mapply(
-    FUN = function(states_local) {
-      runOneChainMcmc(
-        state = states_local,
-        covariates = covariates_local,
-        observed_field = observed_field_local,
-        hierarchical_model = hierarchical_model_local,
-        vecchia_approx =  object$vecchia_approx,
-        iter_start = iter_start,
-        n_iterations = n_iterations,
-        num_threads = n_threads_per_chain
-      )
-    },
-    object$states,
-    SIMPLIFY = FALSE,
-    future.seed = TRUE,
-    future.globals = list(
-      covariates_local = object$covariates,
-      observed_field_local = object$observed_field,
-      hierarchical_model_local = object$hierarchical_model,
-      vecchia_approx_local = object$vecchia_approx,
+    FUN = runOneChainMcmc,
+    state = object$states,
+    MoreArgs = list(
+      covariates = object$covariates,
+      observed_field = object$observed_field,
+      hierarchical_model = object$hierarchical_model,
+      vecchia_approx = object$vecchia_approx,
       iter_start = iter_start,
       n_iterations = n_iterations,
-      n_threads_per_chain = n_threads_per_chain,
-      runOneChainMcmc = runOneChainMcmc
-    )
+      num_threads = n_threads_per_chain
+    ),
+    SIMPLIFY = FALSE,
+    future.seed = TRUE
   )
 
   # Returning object processed, with for each chain : last state  and records for all iterations
@@ -228,7 +216,9 @@ GeoNonStatMcmc <- function(
 #' first records that should be removed before computing diagnostics. Default to 0.1
 #' @param verbose logical, default to TRUE. Should additional informations be printed ?
 #' @param save_checkpoint_model character, default to NULL. Path and name of the file
-#' to save model checkpoints
+#' to save model at checkpoints. If NULL, no model saved at checkpoints.
+#' @param save_checkpoint_plots character, default to NULL. Path and name of the file
+#' to save plots at checkpoints. If NULL, no plot saved at checkpoints.
 #' @details The MCMC is run using [future::plan()].
 #'
 #' \preformatted{
@@ -291,7 +281,7 @@ automaticMcmc <- function(
     )
     mcmc_diags <- mcmcDiags(object, burn_in, verbose = F)
     if(!is.null(save_checkpoint_plots)) grDevices::pdf(save_checkpoint_plots)
-      tracePlots(object, 0)
+      plotRecords(object, 0)
     if(!is.null(save_checkpoint_plots)) grDevices::dev.off()
     worst_gr <- mcmc_diags$worst$value[match("Point.est..Gelman", mcmc_diags$worst$criterium)]
     worst_ess <- mcmc_diags$worst$value[match("ess", mcmc_diags$worst$criterium)]

@@ -239,7 +239,7 @@ estimate.GeoNonStat <- function(object, burn_in = 0.3, ...) {
 
 
 
-#' range coefficients at one MCMC iteration (isotropic models have no aniso coefficients)
+# range coefficients at one MCMC iteration (isotropic models have no aniso coefficients)
 getRangeBeta <- function(mcmc_iter, aniso, records) {
   if (aniso) {
     cbind(

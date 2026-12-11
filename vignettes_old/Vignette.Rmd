@@ -55,7 +55,7 @@ geo_non_stat <- automaticMcmc(
 
 ```{r}
 # Investigating MCMC 
-tracePlots(geo_non_stat, keep = "field_log_var")
+plotRecords(geo_non_stat, keep = "field_log_var")
 ```
 
 
@@ -483,6 +483,6 @@ full_monty_model <- automaticMcmc(object = full_monty_model, n_threads_per_chain
 #### Monitoring MCMC
 
 ```{r, eval=FALSE}
-tracePlots(object)
+plotRecords(object)
 ```
 ## 

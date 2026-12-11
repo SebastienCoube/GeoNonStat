@@ -50,7 +50,7 @@ for(i in seq(nrow(run_design))){
     n_threads_per_chain =  5, satisfying_ESS = 100, 
     satisfying_Gelman_Rubin = 1.10, burn_in = .3, 
     iter_per_step = 200, verbose = T)
-  GeoNonStat::tracePlots(geo_non_stat, .0)
+  GeoNonStat::plotRecords(geo_non_stat, .0)
   # Criteria
   scores <- list()
   scores$train <- trainScores(geo_non_stat, burn_in = .3)

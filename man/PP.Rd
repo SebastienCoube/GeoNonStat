@@ -58,6 +58,7 @@ Creates an object of class `PP`, a low-rank predictive process used as a prior
 to describe spatial variations of nonstationary covariance parameters.
 }
 \examples{
+set.seed(42)
 vecchia_approx <- createVecchia(cbind(runif(10000), runif(10000)), 10)
 # automatic
 pepito <- createPP(vecchia_approx)
@@ -110,9 +111,11 @@ pepito <- createPP(vecchia_approx,
   matern_range = .05
 )
 }
+set.seed(42)
 vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 pepito <- createPP(vecchia_approx, plot = FALSE)
 summary(pepito)
+set.seed(42)
 vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 pepito <- createPP(vecchia_approx, plot = FALSE)
 plot(pepito)

@@ -20,8 +20,7 @@ rbind_by_name <- function(x) {
   res
 }
 
-#' Predicts a PP over new spatial locations
-#' @returns a PP
+# Predicts a PP over new spatial locations
 PPPredict <- function(PP, vecchia_approx_chunk) {
   if (is.null(PP)) return(NULL)
   return(createPP(
@@ -44,7 +43,8 @@ PPPredict <- function(PP, vecchia_approx_chunk) {
 #' first records that should be removed. Default to 0.1
 #' @param num_threads number of threads. Integer.
 #' @param ... additional arguments (unused)
-#' @family {functions for model validation}
+#' @seealso Other useful functions for model validation: \code{\link{splitData}},
+#' \code{\link{plotSplit}}
 #' @export
 #' @method predict GeoNonStat
 #' @examples

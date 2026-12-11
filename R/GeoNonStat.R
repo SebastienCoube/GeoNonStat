@@ -1,6 +1,6 @@
 # TODO redundant checks ?
 
-#' Check format of data list
+# Check format of data list
 checkDataList <- function(data_list, observed_locs){
   if(!is.list(data_list))stop("data_list must be a list.")
   if(!("observed_field" %in%names(data_list))) stop("data_list must contain a vector `observed_field`.")
@@ -188,6 +188,7 @@ generateLocationPartitions <- function(locs, n) {
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nlocs <- 5000
 #' nobs <- 10000
 #' unique_locs <- cbind(runif(nlocs), runif(nlocs))
@@ -344,6 +345,7 @@ processCovariates <- function(X,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 #' myPP <- createPP(vecchia_approx, plot=FALSE)
 #' PPPP <- processPPPrior(myPP, c(1, 2), "example")
@@ -416,6 +418,7 @@ processPPPrior <- function(PP = NULL,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nobs <- 10000
 #' observed_locs <- cbind(runif(nobs), runif(nobs))
 #' observed_field <- rnorm(nobs)
@@ -838,10 +841,8 @@ processStates <- function(hm,
 #' summary(myobj)
 #' myobj
 GeoNonStat <- function(vecchia_approx,
-                       # spatial locations
                        data_list,
                        matern_smoothness = 1.5,
-                       # Matern smoothness
                        anisotropic = FALSE,
                        n_chains = 2,
                        range_PP = NULL,

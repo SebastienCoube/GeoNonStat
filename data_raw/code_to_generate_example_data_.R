@@ -58,7 +58,7 @@ processedGnsDemo = GeoNonStatMcmc(
   n_threads_per_chain = 5,
   n_iterations = 22
 )
-tracePlots(processedGnsDemo)
+plotRecords(processedGnsDemo)
 save(processedGnsDemo, file="data/processedGnsDemo.rda", compress="xz")
 
 

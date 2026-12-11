@@ -326,19 +326,6 @@ rangeLogLikA <- function(field, lm_residuals, noise_var, vecchia_approx){
   - .5 * sum((lm_residuals - field[vecchia_approx$locs_match])^2 / noise_var) # observation ll
 }
 
-# Log matrix reparametrization between interpretable basis in R and sparse basis in C++
-rangeReparamMat <- function(hierarchical_model){
-  range_reparam_mat <- matrix(2)
-  if (hierarchical_model$anisotropic) {
-    range_reparam_mat <- matrix(c(
-      2, 2, 0,
-      2, -2, 0,
-      0, 0, 2 * sqrt(2)
-    ), 3)
-  }
-  range_reparam_mat
-}
-
 # Default Fisher information matrix for range beta and field log var
 priorFisherRange <- function(range_X, hierarchical_model, type){
   # if(type=="sufficient")cross_fisher_mult <- -.5

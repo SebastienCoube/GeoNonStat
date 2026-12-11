@@ -75,8 +75,8 @@ decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
   )
 }
 
-#' Reparametrization matrix for the range parameters
-#' @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+# Reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
 rangeReparamMat <- function(anisotropic = FALSE)
 {
   if(anisotropic) {
@@ -86,8 +86,8 @@ rangeReparamMat <- function(anisotropic = FALSE)
   }
 }
 
-#' Inverse reparametrization matrix for the range parameters
-#' @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+# Inverse reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
 solveRangeReparamMat <- function(anisotropic = FALSE){
   solve(rangeReparamMat(anisotropic))
 }
@@ -108,6 +108,7 @@ solveRangeReparamMat <- function(anisotropic = FALSE){
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(123)
 #' locs <- cbind(runif(1000), runif(1000))
 #' vecchia_approx <- createVecchia(locs)
 #' X <- data.frame(rnorm(nrow(locs)))
@@ -178,6 +179,7 @@ computeLogRange <- function(range_beta,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' locs <- cbind(runif(1000), runif(1000))
 #' locs <- rbind(locs, locs)
 #' vecchia_approx <- createVecchia(locs, 12)

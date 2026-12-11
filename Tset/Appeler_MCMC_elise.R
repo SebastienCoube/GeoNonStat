@@ -63,11 +63,11 @@ geo_non_stat = GeoNonStatMcmc(
   n_threads_per_chain = 2, n_iterations = 200, seed = 1)
 
 # plotting and diagnostics
-tracePlots(geo_non_stat, keep = "range_beta", burn_in = .0)
-tracePlots(geo_non_stat, keep = "field_log_var", burn_in = .0)
-tracePlots(geo_non_stat, keep = "field_log_var", burn_in = .2)
-tracePlots(geo_non_stat, keep = "noise_beta", burn_in = 0)
-tracePlots(geo_non_stat, keep = "range_log_scale", burn_in = .0)
+plotRecords(geo_non_stat, keep = "range_beta", burn_in = .0)
+plotRecords(geo_non_stat, keep = "field_log_var", burn_in = .0)
+plotRecords(geo_non_stat, keep = "field_log_var", burn_in = .2)
+plotRecords(geo_non_stat, keep = "noise_beta", burn_in = 0)
+plotRecords(geo_non_stat, keep = "range_log_scale", burn_in = .0)
 MCMC_diags = mcmcDiags(geo_non_stat, burn_in = .2)
 MCMC_diags$diags["field_log_var. ",] 
 
