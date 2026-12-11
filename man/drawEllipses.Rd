@@ -33,5 +33,7 @@ plotPointillistPainting(locs = locs, field = X[,1], cex=20)
 drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.3)
 }
 \seealso{
-Other Visualisations: [plotGeoNonStatEstimation()], [plotGeoNonStatPrediction()], [plotPointillistPainting()], [plot.PP()]
+Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}}, 
+\code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+\code{\link{plot.PP}}, \code{\link{plotRecords}}
 }

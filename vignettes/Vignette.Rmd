@@ -166,7 +166,7 @@ myobj <- GeoNonStatMcmc(myobj, n_iterations = 100)
 ## Explore the output of MCMC 
 
 ```{r}
-tracePlots(myobj)
+plotRecords(myobj)
 ```
 
 

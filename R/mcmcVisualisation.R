@@ -117,12 +117,16 @@ splitIntervals <- function(total_size, starts, nmax = 16) {
 #' object 
 #'
 #' @returns NULL
+#' @seealso Other useful visualisation functions: \code{\link{plotGeoNonStatEstimation}},
+#' \code{\link{plotGeoNonStatPrediction}}, \code{\link{plotPointillistPainting}}, 
+#' \code{\link{plot.PP}}, \code{\link{drawEllipses}},
+#' 
 #' @export
 #'
 #' @examples
 #' # Each line is a chain. 
-#' tracePlots(processedGnsDemo)
-tracePlots <- function(object, burn_in = .3, keep = "nofield", colors=NULL) {
+#' plotRecords(processedGnsDemo)
+plotRecords <- function(object, burn_in = .3, keep = "nofield", colors=NULL) {
   # Checks
   nMcmc <- mcmcCount(object)
   if (nMcmc <= 0) {

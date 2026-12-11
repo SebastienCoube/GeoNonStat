@@ -137,11 +137,11 @@ geo_non_stat = GeoNonStatMcmc(
   n_iterations = 100)
 
 
-tracePlots(geo_non_stat, keep = "noise_beta", burn_in = .0)
-tracePlots(geo_non_stat, keep = "noise_log_scale", burn_in = .0)
-tracePlots(geo_non_stat, keep = "range_beta", burn_in = .0)
-tracePlots(geo_non_stat, keep = "range_log_scale", burn_in = .0)
-tracePlots(geo_non_stat, keep = "field_log_var", burn_in = .0)
+plotRecords(geo_non_stat, keep = "noise_beta", burn_in = .0)
+plotRecords(geo_non_stat, keep = "noise_log_scale", burn_in = .0)
+plotRecords(geo_non_stat, keep = "range_beta", burn_in = .0)
+plotRecords(geo_non_stat, keep = "range_log_scale", burn_in = .0)
+plotRecords(geo_non_stat, keep = "field_log_var", burn_in = .0)
 print("DOOOONE")
 
 # Estimation

@@ -293,7 +293,7 @@ automaticMcmc <- function(
     )
     mcmc_diags <- mcmcDiags(object, burn_in, verbose = F)
     if(!is.null(save_checkpoint_plots)) grDevices::pdf(save_checkpoint_plots)
-      tracePlots(object, 0)
+      plotRecords(object, 0)
     if(!is.null(save_checkpoint_plots)) grDevices::dev.off()
     worst_gr <- mcmc_diags$worst$value[match("Point.est..Gelman", mcmc_diags$worst$criterium)]
     worst_ess <- mcmc_diags$worst$value[match("ess", mcmc_diags$worst$criterium)]

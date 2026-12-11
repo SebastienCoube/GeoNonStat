@@ -65,7 +65,7 @@ The model is run using the future setup. Each chain can have several threads.
 mcmcDiags(geo_non_stat, burn_in = .5)
 ```
 ```{r}
-tracePlots(geo_non_stat, burn_in = .5)
+plotRecords(geo_non_stat, burn_in = .5)
 ```
 
 
