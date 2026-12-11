@@ -10,118 +10,160 @@ output:
     fig_width: 7
     fig_height: 7
 vignette: >
-  %\VignetteIndexEntry{Your Vignette Title}
+  %\VignetteIndexEntry{GeoNonStat}
   %\VignetteEncoding{UTF-8}
   %\VignetteEngine{knitr::rmarkdown}
-editor_options: 
-  markdown: 
+editor_options:
+  markdown:
     wrap: sentence
 ---
 
+<!--
+  The MCMC is too long to run during R CMD check. The chunks running the MCMC,
+  estimate() and predict() are not evaluated: their results are loaded from
+  inst/extdata/vignette_fit.rds, created by
+  data_raw/code_to_generate_vignette_fit.R.
+  If you change the code of the chunks before the "plan" chunk, run that
+  script again.
+-->
+
 ```{r, include = FALSE}
-set.seed(1)
 knitr::opts_chunk$set(
-    collapse = TRUE,
-    comment = "#>"
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 7
 )
-options(warn=-1)
 ```
 
-# Small working example
+`GeoNonStat` fits hierarchical, possibly non-stationary, Nearest Neighbor Gaussian Process (NNGP) models to data observed at 2D spatial locations.
+The model has three parts:
+
+- a **linear model** linking the observed variable to explanatory variables (the fixed effects);
+- a **spatial Gaussian process** capturing spatial auto-correlation. Its range (and possibly its anisotropy) can vary in space, as a function of covariates and/or of a Predictive Process (PP);
+- an **independent Gaussian noise**. Its variance can vary in space too (heteroskedasticity).
+
+The model is fitted with MCMC, using a Vecchia approximation to scale to large data sets.
+This vignette goes through the whole workflow: data preparation, model setup, MCMC run, estimation, prediction, model comparison and visualization.
 
 ```{r}
 library(GeoNonStat)
 ```
 
+## Data preparation
 
-## Example data
+### Data format
 
-We take example data for illustration purpose. 
+`GeoNonStat` needs:
 
-```{r}
+- `observed_locs`: a 2-column matrix of spatial coordinates. Several observations can share the same location;
+- `observed_field`: a numeric vector, the observed variable;
+- `X` (optional): a `data.frame` of covariates for the fixed effects;
+- `noise_X` (optional): a `data.frame` of covariates explaining the noise variance;
+- `range_X` (optional): a `data.frame` of covariates explaining the range of the spatial process.
+
+All covariates must have one row per observation.
+
+For this vignette we simulate a data set of 7500 observations on 7000 distinct locations, with a clearly non-stationary field: the range varies in space and with the first coordinate, and the noise variance varies in space.
+The functions `createGnsSimulator()`, `createGnsSimulatorParameters()` and `simulateGnsData()` simulate data from the model.
+
+```{r simulate}
 set.seed(1)
-nobs = 7500
-nlocs = 7000
-observed_locs = cbind(runif(nlocs), runif(nlocs))[c(seq(nlocs), sample(seq(nlocs), nobs - nlocs, T)),]
+n_obs <- 7500
+n_locs <- 7000
+locs <- cbind(runif(n_locs), runif(n_locs))
+# some locations are observed several times
+locs <- locs[c(seq(n_locs), sample(seq(n_locs), n_obs - n_locs, replace = TRUE)), ]
 
-vecchia_approx = createVecchia(observed_locs, m = 10)
+simulation_vecchia <- createVecchia(locs, m = 10)
 
-# fixed effects
-X = as.data.frame(
-  cbind(vecchia_approx$observed_locs[,1] + rnorm(nrow(observed_locs)), 
-        rnorm(nrow(observed_locs)), 
-        rnorm(nrow(observed_locs))))
-
-PP = createPP(vecchia_approx, matern_range = .25, plot = F)
-
-gns_simulator = createGnsSimulator(
-  vecchia_approx = vecchia_approx,
-  X = X, 
-  noise_X = X, 
-  noise_PP = PP, 
-  range_X = NULL,
-  range_PP = PP, 
-  anisotropic = T, matern_smoothness = 1.5
+# covariates
+X <- data.frame(
+  X1 = simulation_vecchia$observed_locs[, 1] + rnorm(n_obs),
+  X2 = rnorm(n_obs),
+  X3 = rnorm(n_obs)
 )
 
+simulation_PP <- createPP(simulation_vecchia, matern_range = .25, plot = FALSE)
 
-set.seed(1)
-# case with nice non-stationarity and little noise. 
-range_log_scale = c(-1,-1)
-field_log_var=  1
-noise_intercept = -2
-noise_PP_log_var = 2
-# case with no non-stationarity and little noise. 
-# case with nice non-stationarity and crazy noise. 
-# case with no non-stationarity and crazy noise. 
-coeff_list = createGnsSimulatorParameters(
-  gns_simulator, range_PP_log_var =range_log_scale, 
-  noise_intercept = noise_intercept, noise_PP_log_var = noise_PP_log_var, 
-  field_log_var = field_log_var)
-coeff_list$X_coeff[] <- 0
-coeff_list$range_X_coeff[1,1] = -2
-fake_data = simulateGnsData(gns_simulator = gns_simulator, gns_params = coeff_list)
-```
+gns_simulator <- createGnsSimulator(
+  vecchia_approx = simulation_vecchia,
+  X = X,
+  noise_X = X,
+  noise_PP = simulation_PP,
+  range_X = NULL,
+  range_PP = simulation_PP,
+  anisotropic = TRUE,
+  matern_smoothness = 1.5
+)
 
-```{r}
+# non-stationary range, little noise
+true_params <- createGnsSimulatorParameters(
+  gns_simulator,
+  range_PP_log_var = c(-1, -1),
+  noise_intercept = -2,
+  noise_PP_log_var = 2,
+  field_log_var = 1,
+  verbose = FALSE
+)
+true_params$X_coeff[] <- 0
+true_params$range_X_coeff[1, 1] <- -2
+
+fake_data <- simulateGnsData(gns_simulator = gns_simulator,
+                             gns_params = true_params,
+                             num_threads = 1)
+
 observed_locs <- fake_data$observed$locs
 observed_field <- fake_data$observed$observed_field
 Xfield <- fake_data$observed$X
 Xnoise <- fake_data$observed$noise_X
 ```
 
+`plotPointillistPainting()` plots a variable observed at irregular locations:
 
-If you want, you can split your data in several train/test datasets with the `splitData` function. With enough observations, you can produce two test datasets : a test dataset with "far" observations", i.e. the test observations are spatially far from train observations, and a test dataset with "close" observations, i.e. randomly selected among "not far" observations. 
-
-```{r}
-traintest <- splitData(observed_locs = observed_locs, 
-                       data_list = list(observed_field = observed_field,
-                                        X = Xfield,
-                                        noise_X = Xnoise))
+```{r observed-field}
+plotPointillistPainting(observed_locs, observed_field, main = "Observed field")
 ```
 
+### Train/test split
 
-## Vecchia approximation and predictive process
+To evaluate the model, split the data into a train set and test sets with `splitData()`.
+With enough observations, `splitData()` makes two test sets:
 
-You can create a vecchia approximation associated with your locations,
-choosing the number of nearest neighbors:
+- `test_close`: observations drawn at random among the locations that are not "far". They measure how well the model interpolates;
+- `test_far`: whole spatial clusters removed from the train data. They measure how well the model predicts away from the observations.
 
-```{r}
-my_vecchia <- createVecchia(traintest$train$observed_locs, m=6)
+```{r split}
+traintest <- splitData(
+  observed_locs = observed_locs,
+  data_list = list(observed_field = observed_field,
+                   X = Xfield,
+                   noise_X = Xnoise)
+)
 ```
 
-From the vecchia approximation, you can model a Predictive Process (PP) 
-for the noise and range of you locations, based on the vecchia approximation, 
-if needed.
+## Setup GeoNonStat
 
-- For the noise, it is always a good idea to try and use a PP to start with. 
-- For the range, you can try and add a PP if the number of observations is bigger than 5000. 
-If a PP's log.variance collapses to very low values during the MCMC run, just start again with a model without that PP.
+### Vecchia approximation
 
-Here we will model PP only for noise. 
+The Vecchia approximation makes the Gaussian process tractable by conditioning each location on its `m` nearest neighbors only.
+A larger `m` is more accurate but slower; `m` between 5 and 10 is usually enough.
 
-```{r}
-noise_PP <- createPP(
+```{r vecchia}
+my_vecchia <- createVecchia(traintest$train$observed_locs, m = 6)
+```
+
+### (Optional) Predictive Processes for spatially variable parameters
+
+The noise variance and the range can vary in space through a Predictive Process (PP), a low-rank spatial process defined on a set of knots.
+
+- For the noise, it is always a good idea to start with a PP.
+- For the range, a PP is worth trying when there are more than about 5000 observations.
+
+If the log-variance of a PP collapses to very low values during the MCMC, run the model again without that PP.
+
+```{r PP}
+my_PP <- createPP(
   vecchia_approx = my_vecchia,
   matern_range = .1,
   knots = 50,
@@ -129,111 +171,218 @@ noise_PP <- createPP(
 )
 ```
 
-## GeoNonStat object
+### GeoNonStat itself
 
-We can now create a GeoNonStat object that will be used to model and 
-predict the observed field :
+`GeoNonStat()` gathers the data, the Vecchia approximation, the PPs and the model options, and initializes the MCMC chains.
 
-```{r}
+```{r gns}
 myobj <- GeoNonStat(
   vecchia_approx = my_vecchia,
   data_list = traintest$train$data_list,
-  matern_smoothness = 1.5, # Matern smoothness
+  matern_smoothness = 1.5,
   anisotropic = TRUE,
   n_chains = 3,
-  noise_PP = noise_PP,
+  noise_PP = my_PP,
   noise_log_scale_bounds = c(-8, 3),
-  range_PP = noise_PP
+  range_PP = my_PP
 )
-
 summary(myobj)
 ```
 
+## MCMC run
 
-## MCMC 
+### Parallel setup
 
-Then you can run MCMC on your GeoNonStat object. You can run :
+The chains run through the [future](https://future.futureverse.org/) framework: choose how they are run with `future::plan()`.
 
-- `GeoNonStatMcmc` function by setting the number of MCMC iterations, or
-- `automaticMcmc` function by setting several satisfying criteria. 
-
-The MCMC is time consumming. If needed, you can re-run MCMC after a first launch to run additional iterations. On the example, the `GeoNonStat` object is overwritten by the function’s output, as only parameters from iterations changes. 
-
-```{r}
-myobj <- GeoNonStatMcmc(myobj, n_iterations = 100)
+```{r plan, eval = FALSE}
+if (parallelly::supportsMulticore()) {
+  future::plan(future::multicore, workers = 3)   # one worker per chain
+} else {
+  future::plan(future::multisession, workers = 3)
+}
 ```
 
-## Explore the output of MCMC 
+Use `future::plan(future::sequential)` to run the chains one after the other.
+The argument `n_threads_per_chain` of the MCMC functions sets the number of threads used inside each chain.
 
-```{r}
+### Launching MCMC
+
+#### Fixed number of iterations
+
+`GeoNonStatMcmc()` runs a given number of iterations on each chain:
+
+```{r mcmc-fixed, eval = FALSE}
+myobj <- GeoNonStatMcmc(myobj, n_iterations = 200, n_threads_per_chain = 2)
+```
+
+#### Runs until conditions are satisfied
+
+`automaticMcmc()` runs iterations by steps of `iter_per_step` until every parameter reaches an effective sample size (ESS) of `satisfying_ESS` and a Gelman-Rubin R-hat below `satisfying_Gelman_Rubin`.
+With `save_checkpoint_model`, the object is saved after each step, so a long run can be resumed.
+
+```{r mcmc-auto, eval = FALSE}
+myobj <- automaticMcmc(
+  myobj,
+  n_threads_per_chain = 2,
+  iter_per_step = 200,
+  satisfying_ESS = 100,
+  satisfying_Gelman_Rubin = 1.1
+)
+```
+
+```{r load-fit, include = FALSE}
+# Pre-computed results of the MCMC (see data_raw/code_to_generate_vignette_fit.R).
+# Only the records of the high-level parameters are kept, to save space.
+vignette_fit <- readRDS(system.file("extdata", "vignette_fit.rds",
+                                    package = "GeoNonStat"))
+myobj$records <- vignette_fit$records
+```
+
+### Convergence diagnostics
+
+`plotRecords()` draws the trace of the high-level parameters for each chain (the first `burn_in` proportion of iterations is greyed out):
+
+```{r trace, fig.height = 10}
 plotRecords(myobj)
 ```
 
+`mcmcDiags()` gives the ESS and the Gelman-Rubin R-hat of each parameter, and the worst values:
 
-Then we can process estimates from the model. We get:
-- Summaries of the model parameters. 
-- Model comparison criteria for the training data.
-```{r}
+```{r diags}
+diags <- mcmcDiags(myobj, verbose = FALSE)
+diags$worst
+```
+
+### Appending MCMC iterations to an existing object
+
+Both MCMC functions start from the last state of the chains, and add the new iterations to the existing ones.
+To run more iterations, just call them again on the output:
+
+```{r mcmc-more, eval = FALSE}
+myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
+```
+
+## Statistical estimation
+
+`estimate()` summarizes the MCMC records (after removing the burn-in) and computes model comparison scores on the train data.
+
+```{r estimate, eval = FALSE}
 myest <- estimate(myobj)
+```
+
+```{r estimate-load, include = FALSE}
+myest <- vignette_fit$estimation
+```
+
+```{r estimate-names}
 names(myest)
+names(myest$summaries)
 ```
 
-The summarized parameters are: 
-  - Hyperparameters: the regression coefficients (for the noise, the range, the fixed effects), the field variance. 
-  - Ponctual estimation at the observed locations, of the field, the noise variance, the fixed effects, the fitted values (fixed + field)...
-```{r}
-head(myest$summaries$hyperparameters$noise_beta)
+### High level parameters estimation: range, field var, noise var, regression coefficients
+
+```{r hyper}
+names(myest$summaries$hyperparameters)
+myest$summaries$hyperparameters$noise_beta
+myest$summaries$hyperparameters$range_beta
+myest$summaries$hyperparameters$beta
 ```
 
-The model comparison criteria are computed per observation, then aggregated over the train data.
-```{r}
-names(myest$scores)
+### Local parameters estimation at observed locations
+
+The field, the fixed effects, the fitted values (fixed effects + field), the noise log-variance and the log-range are estimated at each observed location:
+
+```{r local}
+names(myest$summaries$at_observed_locs)
+head(myest$summaries$at_observed_locs$field)
+```
+
+## Prediction at unobserved locations
+
+### Local parameters prediction at unobserved locations
+
+`predict()` predicts the local parameters at new locations.
+It takes a named list of data sets, each with `observed_locs` and a `data_list` holding the covariates (`X`, `noise_X`, `range_X`) used in the model.
+Here we predict on the two test sets, and on a regular grid (with arbitrary covariates) that we will use to draw correlation ellipses.
+
+```{r predict, eval = FALSE}
+grid_locs <- as.matrix(expand.grid(seq(.05, .95, .1), seq(.05, .95, .1)))
+grid_X <- data.frame(X1 = grid_locs[, 1], X2 = 0, X3 = 0)
+grid <- list(observed_locs = grid_locs,
+             data_list = list(X = grid_X, noise_X = grid_X))
+
+predictions <- predict(
+  myobj,
+  new_data_lists = list(testclose = traintest$test_close,
+                        testfar = traintest$test_far,
+                        grid = grid),
+  num_threads = 2
+)
+```
+
+```{r predict-load, include = FALSE}
+predictions <- vignette_fit$predictions
+```
+
+```{r predict-names}
+names(predictions$testclose$summaries)
+```
+
+## Model comparison
+
+The scores (squared error, predictive density, CRPS...) are computed per observation, then aggregated.
+They can be used to compare models fitted on the same data, for example a stationary and a non-stationary model.
+
+### Training error using the estimate function
+
+```{r train-scores}
 myest$scores$aggregated
 ```
 
-Spatial estimates over the train locations can be plotted. The user can chose the parameter and which statistic from that parameter is represented. 
+### Prediction error using the predict function: close and far prediction error
 
-```{r}
-print("possible parameters to plot")
-names(myest$summaries$at_observed_locs)
-print("possible statistics to plot from paramter")
-colnames(myest$summaries$at_observed_locs$field)
-plotEstimation(object = myobj, estimation = myest, which_parameter = "field", which_summary = "mean")
+Scores are only computed for data sets with an observed field.
+The far prediction error is usually larger, and is a good guard against overfitting.
+
+```{r test-scores}
+predictions$testclose$scores$aggregated
+predictions$testfar$scores$aggregated
 ```
 
-## Predict the model on new datasets
+## Visualization
 
-And finally we can predict the model on new observations. Here we take the "test_close" and "test_far" we previously constructed
+### Plot a spatial field with irregular coordinates
 
-```{r}
-ellipse_locs <- as.matrix(expand.grid(seq(.1, .9, .1), seq(.1, .9, .1)))
+#### For observed data with plotPointillistPainting
 
-predict_data_list <- 
-   list(
-     "testclose" = traintest$test_close, 
-     "testfar" = traintest$test_far)
-testpredictions <- predict(myobj, new_data_lists = predict_data_list)
-```
-For prediction groups who have real observations, here testclose and testfar, we can compute comparison criteria on the test data. They help to avoid overfit. 
-```{r}
-print("close prediction performance")
-testpredictions$testfar$scores$aggregated
-print("far prediction performance")
-testpredictions$testclose$scores$aggregated
+```{r viz-observed}
+plotPointillistPainting(traintest$train$observed_locs,
+                        traintest$train$data_list$observed_field,
+                        main = "Observed field (train)")
 ```
 
-We can plot predictions, again by chosing the parameter and the statistic of the parameter to be plotted.
+#### For estimated local parameters at observed locations with plotEstimation
 
-```{r}
-plotPrediction(testpredictions$testclose, which_parameter = "field", which_summary = "mean")
-```
+Choose the parameter with `which_parameter` (one of `names(myest$summaries$at_observed_locs)`) and the summary with `which_summary` (one of the column names of the summary table).
 
-
-Correlation ellipses help visualize anisotropy. The ellipse contour corresponds to the point where the correlation with the ellipse center drops to the specified level (so the bigger the correlation, the smaller the ellipse).
-
-
-```{r}
+```{r viz-estimation}
 plotEstimation(myobj, myest, which_parameter = "field", which_summary = "mean")
-drawEllipses(myobj, testpredictions$testclose, correlation_level = 0.99)
+plotEstimation(myobj, myest, which_parameter = "noise_log_var", which_summary = "mean")
 ```
 
+#### For predicted local parameters at unobserved locations with plotPrediction
+
+```{r viz-prediction}
+plotPrediction(predictions$testclose, which_parameter = "field", which_summary = "mean")
+```
+
+#### Correlation ellipses
+
+Correlation ellipses show the range and the anisotropy of the field.
+The ellipse contour is where the correlation with the ellipse center drops to `correlation_level` (so the larger the level, the smaller the ellipse).
+
+```{r viz-ellipses}
+plotEstimation(myobj, myest, which_parameter = "field", which_summary = "mean")
+drawEllipses(myobj, predictions$grid, correlation_level = 0.5)
+```
