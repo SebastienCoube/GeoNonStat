@@ -30,12 +30,8 @@ suppressWarnings(
 )
 testpredictions <- predict(processedGnsDemo, testdata["test_close"])
 plotPointillistPainting(locs = locs, field = X[,1], cex=20)
-drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.9)
+drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.3)
 }
 \seealso{
-Other {Visualisations}:
-\code{\link[=plotGeoNonStatEstimation]{plotGeoNonStatEstimation()}},
-\code{\link[=plotGeoNonStatPrediction]{plotGeoNonStatPrediction()}},
-\code{\link[=plotPointillistPainting]{plotPointillistPainting()}}
+Other Visualisations: [plotGeoNonStatEstimation()], [plotGeoNonStatPrediction()], [plotPointillistPainting()], [plot.PP()]
 }
-\concept{{Visualisations}}

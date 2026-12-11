@@ -47,7 +47,10 @@ observed_locs = cbind(runif(nlocs), runif(nlocs))[c(seq(nlocs), sample(seq(nlocs
 vecchia_approx = createVecchia(observed_locs, m = 10)
 
 # fixed effects
-X = as.data.frame(cbind(vecchia_approx$observed_locs[,1] + rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs))))
+X = as.data.frame(
+  cbind(vecchia_approx$observed_locs[,1] + rnorm(nrow(observed_locs)), 
+        rnorm(nrow(observed_locs)), 
+        rnorm(nrow(observed_locs))))
 
 PP = createPP(vecchia_approx, matern_range = .25, plot = F)
 

@@ -16,9 +16,9 @@ createPP(
   verbose = TRUE
 )
 
-\method{summary}{PP}(object, ...)
+\method{summary}{PP}(PP, ...)
 
-\method{plot}{PP}(x, ..., mar_var_loss = TRUE, samples = TRUE, separate = FALSE)
+\method{plot}{PP}(PP, ..., mar_var_loss = TRUE, samples = TRUE, separate = FALSE)
 }
 \arguments{
 \item{vecchia_approx}{an object created by `vecchia_approx()`}
@@ -38,11 +38,9 @@ If so, the knots will be reordered using `GpGp::order_maxmin`}
 
 \item{verbose}{logical, default to TRUE. print the diagnostic of var loss ?}
 
-\item{object}{an object of class \code{PP}}
+\item{PP}{an object of class PP, create with `createPP`}
 
 \item{...}{additional arguments (unused)}
-
-\item{x}{an object of class PP, create with `createPP`}
 
 \item{mar_var_loss}{boolean, default to TRUE. Should loss of margine variance be computed and plotted ?}
 

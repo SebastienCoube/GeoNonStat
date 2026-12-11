@@ -104,6 +104,7 @@ importFrom(graphics,
   par,
   plot,
   points,
+  rect,
   text
 )
 importFrom(matrixStats,

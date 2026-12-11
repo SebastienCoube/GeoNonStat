@@ -40,9 +40,6 @@ testpredictions <- predict(processedGnsDemo, list("testdata" = testdata))
 plotGeoNonStatPrediction(testpredictions$testdata,  "field", "mean")
 }
 \seealso{
-Other {Visualisations}:
-\code{\link[=drawEllipses]{drawEllipses()}},
-\code{\link[=plotGeoNonStatEstimation]{plotGeoNonStatEstimation()}},
-\code{\link[=plotPointillistPainting]{plotPointillistPainting()}}
+Other Visualisations: [plotGeoNonStatEstimation()], [plotPointillistPainting()], [plot.PP()], [drawEllipses()]
 }
 \concept{{Visualisations}}

@@ -38,9 +38,5 @@ plotGeoNonStatEstimation(object = processedGnsDemo,
                          which_parameter = "field", which_summary = "mean")
 }
 \seealso{
-Other {Visualisations}:
-\code{\link[=drawEllipses]{drawEllipses()}},
-\code{\link[=plotGeoNonStatPrediction]{plotGeoNonStatPrediction()}},
-\code{\link[=plotPointillistPainting]{plotPointillistPainting()}}
+Other Visualisations: [plotGeoNonStatPrediction()], [plotPointillistPainting()], [plot.PP()], [drawEllipses()]
 }
-\concept{{Visualisations}}

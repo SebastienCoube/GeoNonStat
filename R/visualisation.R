@@ -1,5 +1,5 @@
 #' Create visualisations for a PP object, according to the vecchia_approx that produced it.
-#' @param x an object of class PP, create with `createPP`
+#' @param PP an object of class PP, create with `createPP`
 #' @param ... additional arguments (unused)
 #' @param mar_var_loss boolean, default to TRUE. Should loss of margine variance be computed and plotted ?
 #' @param samples logical, default to TRUE. Also show samples that could be produced by the PP ? 
@@ -16,7 +16,7 @@
 #' vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' plot(pepito)
-plot.PP <- function(x,
+plot.PP <- function(PP,
                     ...,
                     mar_var_loss = TRUE,
                     samples = TRUE,
@@ -30,9 +30,9 @@ plot.PP <- function(x,
   }
   mar_var <- NULL
   if (mar_var_loss) {
-    mar_var <- varLossPP(x)
+    mar_var <- varLossPP(PP)
   }
-  plotKnotsPP(x = x, mar_var_loss = mar_var)
+  plotKnotsPP(x = PP, mar_var_loss = mar_var)
   if (mar_var_loss) {
     hist(mar_var,
       xlab = "percentage of lost variance",
@@ -43,20 +43,20 @@ plot.PP <- function(x,
   if(samples){
     if(!separate) par(mfrow = c(2,2))
     plotPointillistPainting(
-      x$vecchia_locs,  legend = F, main = "Example of PP sample (1/4)",
-      Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      PP$vecchia_locs,  legend = F, main = "Example of PP sample (1/4)",
+      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
     )
     plotPointillistPainting(
-      x$vecchia_locs,  legend = F, main = "Example of PP sample (2/4)",
-      Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      PP$vecchia_locs,  legend = F, main = "Example of PP sample (2/4)",
+      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
     )
     plotPointillistPainting(
-      x$vecchia_locs,  legend = F, main = "Example of PP sample (3/4)",
-      Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      PP$vecchia_locs,  legend = F, main = "Example of PP sample (3/4)",
+      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
     )
     plotPointillistPainting(
-      x$vecchia_locs,  legend = F, main = "Example of PP sample (4/4)",
-      Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      PP$vecchia_locs,  legend = F, main = "Example of PP sample (4/4)",
+      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
     )
   }
 }
@@ -329,7 +329,7 @@ getColorsCat <- function(n, alpha = FALSE) {
 #' @param legend logical, default to TRUE. Add legend ?
 #' @param ... additional graphical parameters, sent to `plot` or,
 #' if `add=TRUE`, to `points`
-#' @family {Visualisations}
+#' @seealso Other Visualisations: [plotGeoNonStatEstimation()], [plotGeoNonStatPrediction()], [drawEllipses()], [plot.PP()]
 #' @returns a plot component (a `plot` if `add == FALSE`, `points` if `add ==TRUE`)
 #' @export
 #'
@@ -389,7 +389,7 @@ pointillistColorscale <- function(field, scalename = "",
   on.exit(par(old_xpd))
 
   # Color bar
-  rect(x0, ys[-(n + 1)], x1, ys[-1], col = getColors(1:n), border = 0.3)
+  graphics::rect(x0, ys[-(n + 1)], x1, ys[-1], col = getColors(1:n), border = 0.3)
   
   # text
   pos    <- seq(0, 1, by = 0.25)
@@ -413,7 +413,7 @@ pointillistColorscale <- function(field, scalename = "",
 #' the output of `predict.GeoNonStat`
 #' @param correlation_level numeric value, between 0 and 1, resize the ellipses according 
 #' to correlation of the spatial kernel. Default to .1
-#' @family {Visualisations}
+#' @seealso Other Visualisations: [plotGeoNonStatEstimation()], [plotGeoNonStatPrediction()], [plotPointillistPainting()], [plot.PP()]
 #' @returns a plot object
 #' @export
 #'
@@ -426,7 +426,7 @@ pointillistColorscale <- function(field, scalename = "",
 #' )
 #' testpredictions <- predict(processedGnsDemo, testdata["test_close"])
 #' plotPointillistPainting(locs = locs, field = X[,1], cex=20)
-#' drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.9)
+#' drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.3)
 drawEllipses = function(object, prediction_block, correlation_level = .1)
 {
   log_range <- cbind(
@@ -490,6 +490,7 @@ ellipseMahalanobis <- function(Sigma, x) {
 #' "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
 #' @family {Visualisations}
+#' @seealso Other Visualisations: [plotGeoNonStatEstimation()], [plotPointillistPainting()], [plot.PP()], [drawEllipses()]
 #' @returns a plot
 #' @export
 #' 
@@ -530,7 +531,7 @@ plotGeoNonStatPrediction <- function(
 #' @param which_summary summary to plot, default to "mean". On of the available 
 #' statistics of estimation object : "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
-#' @family {Visualisations}
+#' @seealso Other Visualisations: [plotGeoNonStatPrediction()], [plotPointillistPainting()], [plot.PP()], [drawEllipses()]
 #' @returns a plot
 #' @export
 #'
