@@ -5,6 +5,7 @@ author: "Sébastien Coube-Sisqueille & Elise Maigné"
 output:
   html_document:
     toc: yes
+    number_sections: yes
     toc_float:
       collapsed: no
     fig_width: 7
@@ -45,8 +46,16 @@ The model has three parts:
 The model is fitted with MCMC, using a Vecchia approximation to scale to large data sets.
 
 
-![Workflow of a model validation with train/test split](schema_workflow_validation.png)
-![Workflow of a model inference on full data and prediction on new locations](schema_workflow_inference.png)
+<table style="width: 100%; border-collapse: collapse; border: 1px solid #999;">
+<tr>
+<th style="width: 50%; border: 1px solid #999; padding: 6px; text-align: center;">Workflow of a model validation with train/test split</th>
+<th style="width: 50%; border: 1px solid #999; padding: 6px; text-align: center;">Workflow of a model inference on full data and prediction on new locations</th>
+</tr>
+<tr>
+<td style="border: 1px solid #999; padding: 6px; vertical-align: top;"><img src="schema_workflow_validation.png" alt="Workflow of a model validation with train/test split" style="width: 100%;"></td>
+<td style="border: 1px solid #999; padding: 6px; vertical-align: top;"><img src="schema_workflow_inference.png" alt="Workflow of a model inference on full data and prediction on new locations" style="width: 100%;"></td>
+</tr>
+</table>
 
 This vignette goes through the whole workflow: data preparation, model setup, MCMC run, estimation, prediction, model comparison and visualization.
 
@@ -54,9 +63,9 @@ This vignette goes through the whole workflow: data preparation, model setup, MC
 library(GeoNonStat)
 ```
 
-## Data preparation
+# Data preparation
 
-### Data format
+## Data format
 
 `GeoNonStat` needs:
 
@@ -129,7 +138,7 @@ Xnoise <- fake_data$observed$noise_X
 plotPointillistPainting(observed_locs, observed_field, main = "Observed field")
 ```
 
-### Train/test split
+## Train/test split
 
 To evaluate the model, split the data into a train set and test sets with `splitData()`.
 With enough observations, `splitData()` makes two test sets:
@@ -146,9 +155,9 @@ traintest <- splitData(
 )
 ```
 
-## Setup GeoNonStat
+# Setup GeoNonStat
 
-### Vecchia approximation
+## Vecchia approximation
 
 The Vecchia approximation makes the Gaussian process tractable by conditioning each location on its `m` nearest neighbors only.
 A larger `m` is more accurate but slower; `m` between 5 and 10 is usually enough.
@@ -157,7 +166,7 @@ A larger `m` is more accurate but slower; `m` between 5 and 10 is usually enough
 my_vecchia <- createVecchia(traintest$train$observed_locs, m = 6)
 ```
 
-### (Optional) Predictive Processes for spatially variable parameters
+## (Optional) Predictive Processes for spatially variable parameters
 
 The noise variance and the range can vary in space through a Predictive Process (PP), a low-rank spatial process defined on a set of knots.
 
@@ -174,7 +183,7 @@ my_PP <- createPP(
 )
 ```
 
-### GeoNonStat itself
+## GeoNonStat itself
 
 `GeoNonStat()` gathers the data, the Vecchia approximation, the PPs and the model options, and initializes the MCMC chains.
 
@@ -192,9 +201,9 @@ myobj <- GeoNonStat(
 summary(myobj)
 ```
 
-## MCMC run
+# MCMC run
 
-### Parallel setup
+## Parallel setup
 
 The chains run through the [future](https://future.futureverse.org/) framework: choose how they are run with `future::plan()`.
 
@@ -209,9 +218,9 @@ if (parallelly::supportsMulticore()) {
 Use `future::plan(future::sequential)` to run the chains one after the other.
 The argument `n_threads_per_chain` of the MCMC functions sets the number of threads used inside each chain.
 
-### Launching MCMC
+## Launching MCMC
 
-#### Fixed number of iterations
+### Fixed number of iterations
 
 `GeoNonStatMcmc()` runs a given number of iterations on each chain:
 
@@ -219,7 +228,7 @@ The argument `n_threads_per_chain` of the MCMC functions sets the number of thre
 myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
 ```
 
-#### Runs until conditions are satisfied
+### Runs until conditions are satisfied
 
 `automaticMcmc()` runs iterations by steps of `iter_per_step` until every parameter reaches an effective sample size (ESS) of `satisfying_ESS` and a Gelman-Rubin R-hat below `satisfying_Gelman_Rubin`.
 With `save_checkpoint_model`, the object is saved after each step, so a long run can be resumed.
@@ -242,7 +251,7 @@ vignette_fit <- readRDS(system.file("extdata", "vignette_fit.rds",
 myobj$records <- vignette_fit$records
 ```
 
-### Convergence diagnostics
+## Convergence diagnostics
 
 `plotRecords()` draws the trace of the high-level parameters for each chain (the first `burn_in` proportion of iterations is greyed out):
 
@@ -257,7 +266,7 @@ diags <- mcmcDiags(myobj, verbose = FALSE)
 diags$worst
 ```
 
-### Appending MCMC iterations to an existing object
+## Appending MCMC iterations to an existing object
 
 Both MCMC functions start from the last state of the chains, and add the new iterations to the existing ones.
 To run more iterations, just call them again on the output:
@@ -266,7 +275,7 @@ To run more iterations, just call them again on the output:
 myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
 ```
 
-## Statistical estimation
+# Statistical estimation
 
 `estimate()` summarizes the MCMC records (after removing the burn-in) and computes model comparison scores on the train data.
 
@@ -283,7 +292,7 @@ names(myest)
 names(myest$summaries)
 ```
 
-### High level parameters estimation: range, field var, noise var, regression coefficients
+## High level parameters estimation: range, field var, noise var, regression coefficients
 
 ```{r hyper}
 names(myest$summaries$hyperparameters)
@@ -292,7 +301,7 @@ myest$summaries$hyperparameters$range_beta
 myest$summaries$hyperparameters$beta
 ```
 
-### Local parameters estimation at observed locations
+## Local parameters estimation at observed locations
 
 The field, the fixed effects, the fitted values (fixed effects + field), the noise log-variance and the log-range are estimated at each observed location:
 
@@ -301,9 +310,9 @@ names(myest$summaries$at_observed_locs)
 head(myest$summaries$at_observed_locs$field)
 ```
 
-## Prediction at unobserved locations
+# Prediction at unobserved locations
 
-### Local parameters prediction at unobserved locations
+## Local parameters prediction at unobserved locations
 
 `predict()` predicts the local parameters at new locations.
 It takes a named list of data sets, each with `observed_locs` and a `data_list` holding the covariates (`X`, `noise_X`, `range_X`) used in the model.
@@ -332,18 +341,18 @@ predictions <- vignette_fit$predictions
 names(predictions$testclose$summaries)
 ```
 
-## Model comparison
+# Model comparison
 
 The scores (squared error, predictive density, CRPS...) are computed per observation, then aggregated.
 They can be used to compare models fitted on the same data, for example a stationary and a non-stationary model.
 
-### Training error using the estimate function
+## Training error using the estimate function
 
 ```{r train-scores}
 myest$scores$aggregated
 ```
 
-### Prediction error using the predict function: close and far prediction error
+## Prediction error using the predict function: close and far prediction error
 
 Scores are only computed for data sets with an observed field.
 The far prediction error is usually larger, and is a good guard against overfitting.
@@ -353,11 +362,11 @@ predictions$testclose$scores$aggregated
 predictions$testfar$scores$aggregated
 ```
 
-## Visualization
+# Visualization
 
-### Plot a spatial field with irregular coordinates
+## Plot a spatial field with irregular coordinates
 
-#### For observed data with plotPointillistPainting
+### For observed data with plotPointillistPainting
 
 ```{r viz-observed}
 plotPointillistPainting(traintest$train$observed_locs,
@@ -365,7 +374,7 @@ plotPointillistPainting(traintest$train$observed_locs,
                         main = "Observed field (train)")
 ```
 
-#### For estimated local parameters at observed locations with plotEstimation
+### For estimated local parameters at observed locations with plotEstimation
 
 Choose the parameter with `which_parameter` (one of `names(myest$summaries$at_observed_locs)`) and the summary with `which_summary` (one of the column names of the summary table).
 
@@ -374,13 +383,13 @@ plotEstimation(myobj, myest, which_parameter = "field", which_summary = "mean")
 plotEstimation(myobj, myest, which_parameter = "noise_log_var", which_summary = "mean")
 ```
 
-#### For predicted local parameters at unobserved locations with plotPrediction
+### For predicted local parameters at unobserved locations with plotPrediction
 
 ```{r viz-prediction}
 plotPrediction(predictions$testclose, which_parameter = "field", which_summary = "mean")
 ```
 
-#### Correlation ellipses
+### Correlation ellipses
 
 Correlation ellipses show the range and the anisotropy of the field.
 The ellipse contour is where the correlation with the ellipse center drops to `correlation_level` (so the larger the level, the smaller the ellipse).
