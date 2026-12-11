@@ -188,6 +188,7 @@ generateLocationPartitions <- function(locs, n) {
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nlocs <- 5000
 #' nobs <- 10000
 #' unique_locs <- cbind(runif(nlocs), runif(nlocs))
@@ -344,6 +345,7 @@ processCovariates <- function(X,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 #' myPP <- createPP(vecchia_approx, plot=FALSE)
 #' PPPP <- processPPPrior(myPP, c(1, 2), "example")
@@ -416,6 +418,7 @@ processPPPrior <- function(PP = NULL,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nobs <- 10000
 #' observed_locs <- cbind(runif(nobs), runif(nobs))
 #' observed_field <- rnorm(nobs)

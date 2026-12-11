@@ -18,6 +18,7 @@ a numeric vector
 Compute the percentage of marginal variance who is lost because of the use of a PP
 }
 \examples{
+set.seed(42)
 vecchia <- createVecchia(cbind(runif(1000), runif(1000)))
 pepito <- createPP(vecchia, plot = FALSE)
 varLossPP(pepito)

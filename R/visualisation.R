@@ -12,6 +12,7 @@
 #' @export
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' plot(pepito)
@@ -69,6 +70,7 @@ plot.PP <- function(x,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' observed_locs <- cbind(runif(1000), runif(1000))
 #' observed_locs <- observed_locs[ceiling(nrow(observed_locs) * runif(3000)), ]
 #' vecchia_approx <- createVecchia(observed_locs)

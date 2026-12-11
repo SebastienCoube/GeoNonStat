@@ -26,6 +26,7 @@ processCovariates : pre-processes covariates by adding an intercept,
 creating useful indices, and pre-computing useful matrices and vectors
 }
 \examples{
+set.seed(42)
 nlocs <- 5000
 nobs <- 10000
 unique_locs <- cbind(runif(nlocs), runif(nlocs))

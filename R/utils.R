@@ -108,6 +108,7 @@ solveRangeReparamMat <- function(anisotropic = FALSE){
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(123)
 #' locs <- cbind(runif(1000), runif(1000))
 #' vecchia_approx <- createVecchia(locs)
 #' X <- data.frame(rnorm(nrow(locs)))
@@ -178,6 +179,7 @@ computeLogRange <- function(range_beta,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' locs <- cbind(runif(1000), runif(1000))
 #' locs <- rbind(locs, locs)
 #' vecchia_approx <- createVecchia(locs, 12)

@@ -51,6 +51,7 @@ a list
 Initialize hierarchical model
 }
 \examples{
+set.seed(42)
 nobs <- 10000
 observed_locs <- cbind(runif(nobs), runif(nobs))
 observed_field <- rnorm(nobs)
