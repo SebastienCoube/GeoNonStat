@@ -180,31 +180,19 @@ GeoNonStatMcmc <- function(
   chains <- seq_along(object$states)
 
   res <- future.apply::future_mapply(
-    FUN = function(states_local) {
-      runOneChainMcmc(
-        state = states_local,
-        covariates = covariates_local,
-        observed_field = observed_field_local,
-        hierarchical_model = hierarchical_model_local,
-        vecchia_approx =  object$vecchia_approx,
-        iter_start = iter_start,
-        n_iterations = n_iterations,
-        num_threads = n_threads_per_chain
-      )
-    },
-    object$states,
-    SIMPLIFY = FALSE,
-    future.seed = TRUE,
-    future.globals = list(
-      covariates_local = object$covariates,
-      observed_field_local = object$observed_field,
-      hierarchical_model_local = object$hierarchical_model,
-      vecchia_approx_local = object$vecchia_approx,
+    FUN = runOneChainMcmc,
+    state = object$states,
+    MoreArgs = list(
+      covariates = object$covariates,
+      observed_field = object$observed_field,
+      hierarchical_model = object$hierarchical_model,
+      vecchia_approx = object$vecchia_approx,
       iter_start = iter_start,
       n_iterations = n_iterations,
-      n_threads_per_chain = n_threads_per_chain,
-      runOneChainMcmc = runOneChainMcmc
-    )
+      num_threads = n_threads_per_chain
+    ),
+    SIMPLIFY = FALSE,
+    future.seed = TRUE
   )
 
   # Returning object processed, with for each chain : last state  and records for all iterations
