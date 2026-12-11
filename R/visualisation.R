@@ -1,5 +1,5 @@
 #' Create visualisations for a PP object, according to the vecchia_approx that produced it.
-#' @param PP an object of class PP, create with `createPP`
+#' @param x an object of class PP, create with `createPP`
 #' @param ... additional arguments (unused)
 #' @param mar_var_loss boolean, default to TRUE. Should loss of margine variance be computed and plotted ?
 #' @param samples logical, default to TRUE. Also show samples that could be produced by the PP ? 
@@ -16,7 +16,7 @@
 #' vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' plot(pepito)
-plot.PP <- function(PP,
+plot.PP <- function(x,
                     ...,
                     mar_var_loss = TRUE,
                     samples = TRUE,
@@ -30,9 +30,9 @@ plot.PP <- function(PP,
   }
   mar_var <- NULL
   if (mar_var_loss) {
-    mar_var <- varLossPP(PP)
+    mar_var <- varLossPP(x)
   }
-  plotKnotsPP(x = PP, mar_var_loss = mar_var)
+  plotKnotsPP(x = x, mar_var_loss = mar_var)
   if (mar_var_loss) {
     hist(mar_var,
       xlab = "percentage of lost variance",
@@ -42,22 +42,12 @@ plot.PP <- function(PP,
   }
   if(samples){
     if(!separate) par(mfrow = c(2,2))
-    plotPointillistPainting(
-      PP$vecchia_locs,  legend = F, main = "Example of PP sample (1/4)",
-      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
-    )
-    plotPointillistPainting(
-      PP$vecchia_locs,  legend = F, main = "Example of PP sample (2/4)",
-      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
-    )
-    plotPointillistPainting(
-      PP$vecchia_locs,  legend = F, main = "Example of PP sample (3/4)",
-      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
-    )
-    plotPointillistPainting(
-      PP$vecchia_locs,  legend = F, main = "Example of PP sample (4/4)",
-      Matrix::solve(PP$sparse_chol, c(rnorm(PP$n_knots), rep(0, nrow(PP$vecchia_locs))))[-seq(PP$n_knots)]
-    )
+    for(i in 1:4){
+      plotPointillistPainting(
+        x$vecchia_locs,  legend = F, main = paste0("Example of PP sample (", i, "/4)"),
+        Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      )
+    }
   }
 }
 
@@ -430,7 +420,7 @@ pointillistColorscale <- function(field, scalename = "",
 #' )
 #' testpredictions <- predict(processedGnsDemo, testdata["test_close"])
 #' plotPointillistPainting(locs = locs, field = X[,1], cex=20)
-#' drawEllipses(object = processedGnsDemo, prediction_block = testpredictions$test_close, correlation_level=0.3)
+#' drawEllipses(processedGnsDemo, prediction_block = testpredictions$test_close, 0.3)
 drawEllipses = function(object, prediction_block, correlation_level = .1)
 {
   log_range <- cbind(

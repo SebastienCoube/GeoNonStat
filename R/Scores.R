@@ -205,7 +205,8 @@ splitSummary <- function(list_locs) {
 #' Passed to `plot`
 #' @param col a vector for points color of length n. Passed to `plot`
 #' @returns a plot
-#' @family {functions for model validation}
+#' @seealso Other useful functions for model validation: \code{\link{predict.GeoNonStat}},
+#' \code{\link{splitData}}
 #' @export
 #' 
 #' @examples
@@ -299,7 +300,8 @@ plotSplit <- function(list_locs,
 #' @param plot logical, default to TRUE. Should the split produce a plot ? 
 #' @param variance_average numeric, default to 0.01. Averages covariate within spatial location if within location variance is smaller than variance_average percent of the total variance 
 #' @returns a list of lists, each child having the same structure as data_list
-#' @family {functions for model validation}
+#' @seealso Other useful functions for model validation: \code{\link{predict.GeoNonStat}},
+#' \code{\link{plotSplit}}
 #' @export
 #' 
 #' @examples

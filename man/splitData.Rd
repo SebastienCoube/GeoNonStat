@@ -54,8 +54,6 @@ traintest <- splitData(observed_locs, data_list, prop_test_close = 0.1)
 traintest <- splitData(observed_locs, data_list, prop_test_close = 0.1, prop_test_far=0.1)
 }
 \seealso{
-Other {functions for model validation}:
-\code{\link[=plotSplit]{plotSplit()}},
-\code{\link[=predict.GeoNonStat]{predict.GeoNonStat()}}
+Other useful functions for model validation: \code{\link{predict.GeoNonStat}},
+\code{\link{plotSplit}}
 }
-\concept{{functions for model validation}}

@@ -240,7 +240,7 @@ createPP <- function(vecchia_approx,
 
 #' Summary of a 'PP' object
 #'
-#' @param PP an object of class \code{PP}
+#' @param object an object of class \code{PP}
 #' @param ... additional arguments, unused
 #' @export
 #' @rdname PP
@@ -251,18 +251,18 @@ createPP <- function(vecchia_approx,
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' summary(pepito)
-summary.PP <- function(PP, ...) {
+summary.PP <- function(object, ...) {
   cat(
     "Object of class \'PP\' with",
-    PP$n_knots,
+    object$n_knots,
     "knots,",
     "based on",
-    dim(PP$vecchia_locs)[1],
+    dim(object$vecchia_locs)[1],
     "locations,",
     "matern range =",
-    PP$matern_range
+    object$matern_range
   )
-  varLossPP(PP)
+  varLossPP(object)
   return(invisible(NULL))
 }
 
