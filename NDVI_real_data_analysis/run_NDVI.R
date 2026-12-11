@@ -23,7 +23,7 @@ plotPointillistPainting(train_test_split$train$observed_locs,
 
 # Model structures ####
 vecchia_approx <- createVecchia(observed_locs = train_test_split$train$observed_locs, m = number_NNGP_neighbors)
-PP_large <- createPP(vecchia_approx = vecchia_approx, matern_range = .16)
+PP_large <- createPP(vecchia_approx = vecchia_approx, matern_range = .32)
 PP_small <- createPP(vecchia_approx = vecchia_approx, matern_range = .08)
 
 # Run design ####
@@ -40,11 +40,7 @@ scores <- NULL
 i=1
 for (i in seq(4, 4)) {
   noise_PP <- NULL
-  noise_log_scale_bounds = NULL
-  if (run_design[i, "heterosk noise"]) {
-    noise_PP <- PP_small
-    noise_log_scale_bounds <- c(0, 5)
-  }
+  if (run_design[i, "heterosk noise"]) noise_PP <- PP_small
   range_PP <- NULL
   if (run_design[i, "nonstat range"]) range_PP <- PP_large
   aniso <- F
@@ -55,8 +51,7 @@ for (i in seq(4, 4)) {
     vecchia_approx = vecchia_approx, 
     data_list = train_test_split$train$data_list,
     noise_PP = noise_PP, range_PP = range_PP, anisotropic = aniso,
-    n_chains = n_MCMC_chains, matern_smoothness = 1.5,
-    noise_log_scale_bounds = noise_log_scale_bounds
+    n_chains = n_MCMC_chains, matern_smoothness = 1.5
   )
 
   # run MCMC (in a separate R session)
