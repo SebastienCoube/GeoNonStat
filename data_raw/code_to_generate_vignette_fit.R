@@ -8,6 +8,13 @@
 # vignette itself (every chunk before the "plan" chunk), so the object rebuilt
 # in the vignette is exactly the one fitted here.
 
+
+# Pour SEB : pour regénérer les données :
+# Modifier le code de la vignette + le code ci-dessous en fonction. 
+# Exécuter ce fichier
+# Re-build le package (Build > More > clean and install)
+# Regénérer la vignette
+
 # 1. Setup: run the vignette code up to the "plan" chunk -----------------------
 vignette_code <- knitr::purl("vignettes/Vignette.Rmd", output = tempfile(),
                              quiet = TRUE, documentation = 1)
@@ -17,19 +24,21 @@ eval(parse(text = vignette_code[seq_len(plan_line - 1)]))
 
 # 2. MCMC -------------------------------------------------------------------
 if (parallelly::supportsMulticore()) {
-  future::plan(future::multicore, workers = 3)
+  future::plan(future::multicore, workers = 4)
 } else {
-  future::plan(future::multisession, workers = 3)
+  future::plan(future::multisession, workers = 4)
 }
 set.seed(1)
-myobj <- automaticMcmc(
-  myobj,
-  n_threads_per_chain = 2,
-  iter_per_step = 200,
-  satisfying_ESS = 100,
-  satisfying_Gelman_Rubin = 1.1,
-  save_checkpoint_model = "data_raw/vignette_fit_checkpoint.rds"
-)
+myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
+#save(myobj, file="data_raw/vignette_fit_checkpoint.Rdata")
+# myobj <- automaticMcmc(
+#   myobj,
+#   n_threads_per_chain = 2,
+#   iter_per_step = 200,
+#   satisfying_ESS = 100,
+#   satisfying_Gelman_Rubin = 1.1,
+#   save_checkpoint_model = "data_raw/vignette_fit_checkpoint.rds"
+# )
 future::plan(future::sequential)
 
 # 3. Estimation and prediction (same code as the vignette) --------------------
