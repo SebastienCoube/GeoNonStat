@@ -169,7 +169,7 @@ traintest <- splitData(
 ## Vecchia approximation
 
 The Vecchia approximation makes the Gaussian process tractable by conditioning each location on its `m` nearest neighbors only.
-A larger `m` is more accurate but slower; `m` between 5 and 10 is usually enough.
+A larger `m` is more accurate but slower; `m` = 5 is a bit rough, `m` = 10 is usually enough.
 
 ```{r vecchia}
 my_vecchia <- createVecchia(traintest$train$observed_locs, m = 6)
@@ -240,7 +240,7 @@ myobj <- GeoNonStatMcmc(myobj, n_iterations = 100, n_threads_per_chain = 2)
 ### Runs until conditions are satisfied
 
 `automaticMcmc()` runs iterations by steps of `iter_per_step` until every parameter reaches an effective sample size (ESS) of `satisfying_ESS` and a Gelman-Rubin R-hat below `satisfying_Gelman_Rubin`.
-With `save_checkpoint_model`, the object is saved after each step, so a long run can be resumed.
+With `save_checkpoint_model`, the object is saved after each step under the indicated file name, so a long run can be resumed.
 
 ```{r mcmc-auto, eval = FALSE}
 myobj <- automaticMcmc(
@@ -268,7 +268,7 @@ myobj$records <- vignette_fit$records
 plotRecords(myobj)
 ```
 
-`mcmcDiags()` gives the ESS and the Gelman-Rubin R-hat of each parameter, and the worst values:
+`mcmcDiags()` gives the ESS (Effective Sample Size, the bigger the better) and the Gelman-Rubin R-hat (The closer to 1 the better) of each parameter, and the worst values. Note that the current run has very unsatisfying diagnostics. 
 
 ```{r diags}
 diags <- mcmcDiags(myobj, verbose = FALSE)
