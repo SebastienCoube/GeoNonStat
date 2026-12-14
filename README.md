@@ -31,7 +31,7 @@ Split your data into a train set and test sets with `splitData()`. Fit candidate
 **2. Inference and prediction: fit the model, then predict at new locations.**
 Once the model is chosen, fit it on all the data. Then use `estimate()` to get parameter estimates and maps at the observed locations, and `predict()` to predict the field, the fitted values, the noise variance and the range at new, unobserved locations.
 
-![Workflow of a model inference on full data and prediction on new locations](vignettes/schema_workflow_inference.png) |
+![Workflow of a model inference on full data and prediction on new locations](vignettes/schema_workflow_inference.png) 
 
 
 ## Documentation
