@@ -21,20 +21,18 @@ knotsFromKmeans <- function(knots_number, locs) {
   }
   sampled_locs <- locs[sample(seq_len(nrow(locs)), n_sample, replace = FALSE), ]
 
-  # TODO ici j'ai un warning Les etapes de transfer (quick-TRANSfer stage) ont depasse le maximum (= 2500000)
-  # Si on met l'algorithme "Lloyd" ca resoud le pb.
   centers <- kmeans(sampled_locs,
     knots_number,
-    algorithm = "Hartigan-Wong",
-    iter.max = 50
+    algorithm = "Lloyd",
+    iter.max = 800
   )$centers
   return(centers)
 }
 
-#' @title Create a Predictive Process (PP) object
+#' @title Create a Predictive Process (PP)
 #' @description
 #' Creates an object of class `PP`, a low-rank predictive process used as a prior
-#' to describe spatial variations of covariance parameters.
+#' to describe spatial variations of nonstationary covariance parameters.
 #'
 #' @param vecchia_approx an object created by `vecchia_approx()`
 #' @param matern_range numeric (optional). Matern range parameter for the PP.
@@ -43,8 +41,10 @@ knotsFromKmeans <- function(knots_number, locs) {
 #'   * a matrix of spatial knots,
 #'   * a positive integer (number of knots, determined via k-means), or
 #'   * `NULL` (default) - in which case a default number and placement of knots is used.
-#' @param seed integer value, seed used for reproducibility purposes. Default to 1
-#' @param plot Logical, whether to produce diagnostic plots (default `TRUE`).
+#' @param reorder_knots logical, default to FALSE. Should knots be reordered ?
+#' If so, the knots will be reordered using `GpGp::order_maxmin`
+#' @param plot logical, whether to produce diagnostic plots (default `TRUE`).
+#' @param verbose logical, default to TRUE. print the diagnostic of var loss ?
 #'
 #' @rdname PP
 #' @aliases PP
@@ -52,6 +52,7 @@ knotsFromKmeans <- function(knots_number, locs) {
 #' @export
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(10000), runif(10000)), 10)
 #' # automatic
 #' pepito <- createPP(vecchia_approx)
@@ -107,8 +108,10 @@ knotsFromKmeans <- function(knots_number, locs) {
 createPP <- function(vecchia_approx,
                      matern_range = NULL,
                      knots = NULL,
-                     seed = 1234,
-                     plot = TRUE) {
+                     reorder_knots = TRUE,
+                     plot = TRUE,
+                     verbose = TRUE) {
+  # Sanity checks
   if (!is.list(vecchia_approx)) {
     stop("Argument 'vecchia_approx' must be a list.")
   }
@@ -116,6 +119,29 @@ createPP <- function(vecchia_approx,
     matern_range <= 0) {
     stop("'matern_range' must be positive.")
   }
+  # Automatic if no knots
+  if (is.null(knots)) {
+    message(paste("Finding knots number using marginal variance loss criterion", knots))
+    knots <- 4
+    variance_loss <- 100
+    while (variance_loss > 3) {
+      knots <- 2 * knots
+      message(paste("Trying", knots, "knots"))
+      res <- createPP(
+        vecchia_approx = vecchia_approx,
+        plot = FALSE,
+        reorder_knots = TRUE,
+        knots = knots,
+        matern_range = matern_range,
+        verbose = FALSE
+      )
+      variance_loss <- mean(varLossPP(res, verbose = FALSE))
+    }
+    if (plot) plot(res)
+    return(res)
+  }
+
+  # If knots
   if (!is.null(knots) &&
     is.numeric(knots) && is.vector(knots) == 1 && any(knots <= 0)) {
     stop("'knots' must be positive.")
@@ -128,11 +154,6 @@ createPP <- function(vecchia_approx,
     warning("You requested more knots than spatial locations.")
   }
 
-  # Generate knots
-  if (is.null(knots)) {
-    knots <- 25
-    message(paste("number of knots set to", knots))
-  }
   if (!is.matrix(knots)) {
     knots <- knotsFromKmeans(knots, vecchia_approx$locs)
     message("knot placement done by default using k-means")
@@ -151,7 +172,7 @@ createPP <- function(vecchia_approx,
   if (is.null(rownames(knots))) {
     rownames(knots) <- seq_len(nrow(knots))
   }
-  knots <- knots[GpGp::order_maxmin(knots), ]
+  if (reorder_knots) knots <- knots[GpGp::order_maxmin(knots), ]
 
   additional <- NULL
   if (nrow(vecchia_approx$NNarray) - 1 - nrow(knots) > 0) {
@@ -200,6 +221,7 @@ createPP <- function(vecchia_approx,
       "knots" = knots,
       "matern_range" = matern_range,
       "sparse_chol" = sparse_chol,
+      "t_sparse_chol" = Matrix::t(sparse_chol),
       "n_knots" = nrow(knots),
       "vecchia_locs" = vecchia_approx$locs
     ),
@@ -210,7 +232,7 @@ createPP <- function(vecchia_approx,
     plot(res, mar_var_loss = TRUE)
   } else {
     # Just to print the diagnostic of var loss
-    varloss <- varLossPP(res)
+    varloss <- varLossPP(res, verbose = verbose)
   }
 
   return(res)
@@ -225,6 +247,7 @@ createPP <- function(vecchia_approx,
 #' @aliases PP
 #' @method summary PP
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' summary(pepito)
@@ -245,14 +268,16 @@ summary.PP <- function(object, ...) {
 
 #' @title Compute the percentage of marginal variance who is lost because of the use of a PP
 #' @param x an object of class PP, create with `createPP`
+#' @param verbose logical,
 #' @return a numeric vector
 #' @export
 #' @keywords internal
 #' @examples
+#' set.seed(42)
 #' vecchia <- createVecchia(cbind(runif(1000), runif(1000)))
 #' pepito <- createPP(vecchia, plot = FALSE)
 #' varLossPP(pepito)
-varLossPP <- function(x) {
+varLossPP <- function(x, verbose = TRUE) {
   if (is.null(x$knots | is.null(x$sparse_chol))) {
     stop("x must contains 'knots' and 'sparse_chol'")
   }
@@ -263,45 +288,21 @@ varLossPP <- function(x) {
   })
   # max(0) because of tiny numerical errors
   PP_mar_var <- (pmax(0, 1.000001 - PP_mar_var) / 1.000001) * 100
-  mean_mar_var <- mean(PP_mar_var)
-  msg <- if (mean_mar_var > 10) {
-    "quite a bit of loss, and may be fixed by adding more knots or increasing the Matern range."
-  } else if (mean_mar_var > 3) {
-    "fairly good, but it might be improved by adding more knots or increasing the Matern range."
-  } else {
-    "great !"
+  if (verbose) {
+    mean_mar_var <- mean(PP_mar_var)
+    msg <- if (mean_mar_var > 10) {
+      "quite a bit of loss, and may be fixed by adding more knots or increasing the Matern range."
+    } else if (mean_mar_var > 3) {
+      "fairly good, but it might be improved by adding more knots or increasing the Matern range."
+    } else {
+      "great !"
+    }
+    message(
+      round(mean_mar_var, 1),
+      "% of marginal variance on average is lost with the use of a PP.\nThis is ",
+      msg
+    )
   }
-  message(
-    round(mean_mar_var, 1),
-    "% of marginal variance on average is lost with the use of a PP.\nThis is ",
-    msg
-  )
 
   return(PP_mar_var)
-}
-
-
-#' TODO : est-ce que cette fonction est utilisee ?
-#'
-#' @param PP an object of class `PP`
-#' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param df logical, default to TRUE. Return result as a data.frame ?
-getBasis <- function(PP, vecchia_approx, df = TRUE) {
-  res <- xPPMultRight(
-    X = NULL,
-    PP = PP,
-    vecchia_approx = vecchia_approx,
-    Y = diag(1, PP$n_knots),
-    permutate_PP_to_obs = TRUE
-  )
-  colnames(res) <- paste("Basis_", seq_len(ncol(res)), sep = "")
-  if (any(res < .001)) {
-    res[res < .001] <- 0
-  }
-  if (df) {
-    res <- as.data.frame(res)
-  } else {
-    res <- as(res, "sparseMatrix")
-  }
-  return(res)
 }

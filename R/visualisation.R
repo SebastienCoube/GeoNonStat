@@ -1,8 +1,8 @@
 #' Create visualisations for a PP object, according to the vecchia_approx that produced it.
-#'
 #' @param x an object of class PP, create with `createPP`
 #' @param ... additional arguments (unused)
 #' @param mar_var_loss boolean, default to TRUE. Should loss of margine variance be computed and plotted ?
+#' @param samples logical, default to TRUE. Also show samples that could be produced by the PP ? 
 #' @param separate logical(default to FALSE). Should the plots be printed separatly ?
 #'
 #' @returns NULL
@@ -12,14 +12,17 @@
 #' @export
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 #' pepito <- createPP(vecchia_approx, plot = FALSE)
 #' plot(pepito)
 plot.PP <- function(x,
                     ...,
                     mar_var_loss = TRUE,
+                    samples = TRUE,
                     separate = FALSE) {
-  def.par <- par(no.readonly = TRUE)
+  oldpar <- par(c("mar", "mgp", "mfrow"))
+  on.exit(par(mar=oldpar$mar, mgp=oldpar$mgp, mfrow=oldpar$mfrow))
   par(mar = c(3, 3, 3, 1) + 0.5)
   par(mgp = c(2, 1, 0))
   if (mar_var_loss & !separate) {
@@ -37,7 +40,15 @@ plot.PP <- function(x,
       cex.main = 1
     )
   }
-  par(def.par)
+  if(samples){
+    if(!separate) par(mfrow = c(2,2))
+    for(i in 1:4){
+      plotPointillistPainting(
+        x$vecchia_locs,  legend = F, main = paste0("Example of PP sample (", i, "/4)"),
+        Matrix::solve(x$sparse_chol, c(rnorm(x$n_knots), rep(0, nrow(x$vecchia_locs))))[-seq(x$n_knots)]
+      )
+    }
+  }
 }
 
 
@@ -49,6 +60,7 @@ plot.PP <- function(x,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' observed_locs <- cbind(runif(1000), runif(1000))
 #' observed_locs <- observed_locs[ceiling(nrow(observed_locs) * runif(3000)), ]
 #' vecchia_approx <- createVecchia(observed_locs)
@@ -58,8 +70,10 @@ plotKnotsPP <- function(x,
                         mar_var_loss = NULL,
                         show_knots = TRUE) {
   # Graphical parameters
-  def.par <- par(no.readonly = TRUE)
-  omar <- def.par[["mar"]]
+  oldpar <- par(c("mar", "mgp", "xpd"))
+  on.exit(par(mar = oldpar$mar, mgp = oldpar[["mgp"]], xpd=oldpar$xpd))
+  
+  omar <- oldpar$mar
   par(mgp = c(2, 1, 0))
   if (omar[2] >= omar[4] & (show_knots | !is.null(mar_var_loss))) {
     par(mar = omar + c(1, 1, 1, 4 * 1.5), xpd = TRUE)
@@ -136,11 +150,7 @@ plotKnotsPP <- function(x,
   }
   # Plot knots
   if (show_knots) {
-    points(x$knots,
-      pch = 10,
-      cex = 1,
-      col = 1
-    )
+    points(x$knots,, pch = 10, cex = 1, col = 1)
     legend(
       x = "topright",
       legend = "knots",
@@ -150,64 +160,7 @@ plotKnotsPP <- function(x,
       bty = "n"
     )
   }
-
-  #### Restaure margins
-  par(mar = omar, mgp = def.par[["mgp"]])
 }
-
-#' Plots range ellipses for nonstationary covariance functions.
-#' @param locs ellipses centers coordinates. A matrix with 2 columns, 1 row for each ellipse
-#' @param log_range log_range at the ellipse centers, can have 1 or 3 columns. A matrix with 1 row (? TODO) and 1 or 3 columns.
-#' @param add logical, default to FALSE. Add on existing plot ?
-#' @param shrink numeric, shrinks or inflates the ellipses. shrink = 1 gives the
-#' Mahalanobis distance = 1. Shrink = sqrt(8*nu) gives the ellipses corresponding to
-#' correlation  = .1 (rho following INLA's terminology)
-#' @param ... additional graphical parameters, sent to `plot` if `add=FALSE`
-#'
-#' @returns a plot object
-#' @export
-#'
-#' @examples
-#' locs <- matrix(rnorm(20), ncol = 2)
-#' log_range <- matrix(rnorm(30), ncol = 3)
-#' plotEllipses(locs, log_range, shrink = 0.1)
-#'
-#' locs <- matrix(rnorm(20), ncol = 2)
-#' log_range <- matrix(rnorm(10), ncol = 1)
-#' plotEllipses(locs, log_range, shrink = 0.1)
-plotEllipses <- function(locs,
-                         log_range,
-                         shrink = .1,
-                         add = FALSE,
-                         ...) {
-  if (ncol(log_range) == 3) {
-    # to match parametrization in compute sparse chol
-    log_range <- log_range %*% matrix(c(1 / sqrt(2), 1 / sqrt(2), 0, 1 /
-      sqrt(2), -1 / sqrt(2), 0, 0, 0, 1), 3) * sqrt(2)
-    matrices <- lapply(split(log_range, row(log_range)), expmat)
-  }
-  if (ncol(log_range) == 1) {
-    matrices <- lapply(log_range, function(x) {
-      diag(exp(x), 2)
-    })
-  }
-  if (!add) {
-    plot(locs, type = "n", ...)
-  }
-  for (i in seq_len(nrow(locs)))
-  {
-    # 2.447747 must be some bivariate confidence interval
-    # shrink = 1 gives the package's Mahalanobis distance
-    matrices[[i]] <- eigen(matrices[[i]])
-    matrices[[i]] <- (matrices[[i]])$vec %*% diag(matrices[[i]]$val^2) %*% t(matrices[[i]]$vec) /
-      (2.447747)^2
-    ell <- ellipse::ellipse(matrices[[i]]) * shrink
-    ell[, 1] <- ell[, 1] + locs[i, 1]
-    ell[, 2] <- ell[, 2] + locs[i, 2]
-    lines(ell)
-  }
-}
-
 
 # # test
 # nu = .5
@@ -307,21 +260,22 @@ plotEllipses <- function(locs,
 # print(paste("theorhetical rho = ", round(ra * sqrt(8*nu), 3)))
 
 
-#' Title getColors TODO
+#' Function to get a color vector to map values of a numerical vector. 
 #'
-#' @param x a vector
+#' @param x a numerical vector
 #' @param alpha logical, default to TRUE. Add transparency to colors ?
 #'
 #' @returns a vector of colors of length `length(x)`
 #' @export
+#' @keywords internal
 #'
 #' @examples
 #' getColors(c(1, 2, 3))
 getColors <- function(x, alpha = FALSE) {
   colors <- rep(1, length(x))
   xnoNA <- x[!is.na(x)]
-  col1 <- "#FFFFB2"
-  col2 <- "#B10026"
+  col1 <- "#B10026"
+  col2 <- "#FFFFB2"
   if (alpha) {
     col1 <- paste0(col1, "CC")
     col2 <- paste0(col2, "CC")
@@ -339,6 +293,7 @@ getColors <- function(x, alpha = FALSE) {
 #'
 #' @returns a vector of colors of length `length(x)`
 #' @export
+#' @keywords internal
 #'
 #' @examples
 #' getColorsCat(3)
@@ -355,7 +310,7 @@ getColorsCat <- function(n, alpha = FALSE) {
   return(cols)
 }
 
-#' Plots a spatial variable like a pointillist painting using R base's points. Stupid, but handy.
+#' Plots a spatial variable like a \href{https://en.wikipedia.org/wiki/Pointillism}{pointillist painting}, the color intensity being the variable value.
 #'
 #' @param locs numeric matrix of spatial locations
 #' @param field numerical vector, interest variable to define color of points
@@ -364,12 +319,14 @@ getColorsCat <- function(n, alpha = FALSE) {
 #' @param legend logical, default to TRUE. Add legend ?
 #' @param ... additional graphical parameters, sent to `plot` or,
 #' if `add=TRUE`, to `points`
-#'
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' \code{\link{plotPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
+#' \code{\link{plotRecords}}
 #' @returns a plot component (a `plot` if `add == FALSE`, `points` if `add ==TRUE`)
 #' @export
 #'
 #' @examples
-#' locs <- matrix(rnorm(2000), ncol = 2)
+#' locs <- matrix(runif(2000), ncol = 2)
 #' plotPointillistPainting(locs = locs, field = rnorm(1000))
 plotPointillistPainting <- function(locs,
                                     field,
@@ -378,36 +335,24 @@ plotPointillistPainting <- function(locs,
                                     legend = TRUE,
                                     ...) {
   args <- list(...)
-  if (is.null(args$pch)) args[["pch"]] <- "."
-  if (is.null(args$cex)) args[["cex"]] <- 4
+  if (is.null(args$pch))  args[["pch"]]  <- "."
+  if (is.null(args$cex))  args[["cex"]]  <- 4
   if (is.null(args$xlab)) args[["xlab"]] <- NA
   if (is.null(args$ylab)) args[["ylab"]] <- NA
-  args$col <- getColors(field, alpha = TRUE)
-
-  # ---- gestion de la mise en page ----
-  if (legend && !add) {
-    oldpar <- par(no.readonly = TRUE)
-    on.exit(par(oldpar))
-
-    layout(
-      matrix(c(1, 2), nrow = 1),
-      widths = c(6, 1)
-    )
-  }
-
+  args$col <- getColors(field, alpha = alpha)
+  
   if (add) {
     do.call("points", c(list(x = locs), args))
-  } else {
-    par(mar = c(2, 2, 4, 0))
-    do.call("plot", c(list(x = locs), args))
+    return(invisible(NULL))
   }
-
-  # ---- légende ----
-  if (legend && !add) {
-    pointillistColorscale(field)
-  }
+  
+  # margin for legend, if needed
+  par(mar = c(2, 2, 4, if (legend) 8 else 0))
+  do.call("plot", c(list(x = locs), args))
+  
+  if (legend) pointillistColorscale(field)
+  invisible(NULL)
 }
-
 
 #' Plot the scale of colors for a given variable
 #'
@@ -420,40 +365,195 @@ plotPointillistPainting <- function(locs,
 #'
 #' @examples
 #' pointillistColorscale(field = c(1, 2, 3))
-pointillistColorscale <- function(field, scalename = "") {
-  origmar <- par("mar")
-  origlwd <- par("lwd")
-  par(mar = c(2, 0, 4, 0))
-  par(lwd = 0.5)
+pointillistColorscale <- function(field, scalename = "",
+                                  n = 50,
+                                  rel_x = c(0.01, 0.07)) {
   field <- field[!is.na(field)]
-  if (length(field) == 0) {
-    stop("only NA values in field")
-  }
-  barplot(
-    rep(0.3, 50),
-    col = getColors(1:50),
-    width = rep(1, 50),
-    space = 0,
-    # lwd = 0.1,
-    xlab = scalename,
-    ylab = "",
-    main = "",
-    border = FALSE,
-    ylim = c(0, 50),
-    horiz = TRUE,
-    xlim = c(-0.2, 0.1),
-    axes = FALSE,
-    mgp = c(0, 0, 0),
-  )
-  pos <- seq(0, 1, by = 0.25)
+  if (length(field) == 0) stop("only NA values in field")
+  
+  usr <- par("usr")
+  dx  <- usr[2] - usr[1]
+  x0  <- usr[2] + rel_x[1] * dx
+  x1  <- usr[2] + rel_x[2] * dx
+  ys  <- seq(usr[3], usr[4], length.out = n + 1)
+  
+  old_xpd <- par(xpd = NA)          # to draw in margin
+  on.exit(par(old_xpd))
+
+  # Color bar
+  graphics::rect(x0, ys[-(n + 1)], x1, ys[-1], col = getColors(1:n), border = 0.3)
+  
+  # text
+  pos    <- seq(0, 1, by = 0.25)
   values <- stats::quantile(field, probs = pos)
-  text(
-    y = 1 + pos * (50 - 1),
-    x = -0.01,
-    adj = c(0.95, 1),
-    # format(signif(values), digits=4),
-    round(values, 3),
-    cex = 0.8
+  text(x1 + 0.005 * dx,
+       usr[3] + pos * (usr[4] - usr[3]),
+       labels = round(values, 3),
+       adj = c(0, 0.5), cex = 0.8)
+  
+  # scale name
+  if (nzchar(scalename))
+    text((x0 + x1) / 2, usr[3] - 0.03 * (usr[4] - usr[3]),
+         labels = scalename, adj = c(0.5, 1), cex = 0.8)
+}
+
+
+
+#' Plots range ellipses for nonstationary covariance functions. Default is 0.1 correlation.
+#' @param object a GeoNonstat object
+#' @param prediction_block block of prediction on wich to draw ellipses, usually an element of 
+#' the output of `predict.GeoNonStat`
+#' @param correlation_level numeric value, between 0 and 1, resize the ellipses according 
+#' to correlation of the spatial kernel. Default to .1
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
+#' \code{\link{plot.PP}}, \code{\link{plotRecords}}
+#' @returns a plot object
+#' @export
+#'
+#' @examples
+#' # Recreating new data with less observations but same structure as example data
+#' locs <-processedGnsDemo$vecchia_approx$observed_locs
+#' X <- processedGnsDemo$covariates$X$arg
+#' suppressWarnings(
+#'   testdata <- splitData(locs,  list("X" = X, "noise_X"=X), plot=FALSE)
+#' )
+#' testpredictions <- predict(processedGnsDemo, testdata["test_close"])
+#' plotPointillistPainting(locs = locs, field = X[,1], cex=20)
+#' drawEllipses(processedGnsDemo, prediction_block = testpredictions$test_close, 0.3)
+drawEllipses = function(object, prediction_block, correlation_level = .1)
+{
+  log_range <- cbind(
+    prediction_block$summaries$range[,"median"],
+    prediction_block$summaries$aniso1[,"median"],
+    prediction_block$summaries$aniso2[,"median"]
   )
-  par(mar = origmar, lwd = origlwd)
+  if(ncol(log_range) ==3){
+    #to match parametrization in compute sparse chol
+    log_range = log_range %*% matrix(c(1 / sqrt(2), 1 / sqrt(2), 0, 1 / sqrt(2), -1 / sqrt(2), 0, 0, 0, 1), 3) * sqrt(2) * 2
+  } else if (ncol(log_range) == 1) {
+    log_range <- cbind(log_range * 2, log_range * 2, 0)
+  }
+  
+  range <- t(expRanges(t(log_range)))
+  matrices = lapply(split(range, row(range)), function(x){
+    res <- matrix(0,2,2)
+    res[1] <- x[1];
+    res[4] <- x[2]; 
+    res[2] <- res[3] <- x[3]
+    res
+  })
+  locs <- prediction_block$observed_locs
+  shrink <-
+    stats::uniroot(
+      f = function(x) maternThingy_(x, 
+                                    smoothness15 = object$hierarchical_model$matern_smoothness == 1.5) - 
+        correlation_level,
+      lower = 0, 
+      upper = 1e12)$root
+  for(i in seq(nrow(locs))){
+    ell = ellipseMahalanobis(matrices[[i]], shrink^2)
+    ell[,1] = ell[,1]+locs[i, 1]
+    ell[,2] = ell[,2]+locs[i, 2]
+    lines(ell)
+  }
+}
+
+
+ellipseMahalanobis <- function(Sigma, x) {
+  eig   <- eigen(Sigma, symmetric = TRUE)
+  A     <- eig$vectors %*% diag(sqrt(eig$values * x), nrow = 2)
+  
+  theta  <- seq(0, 2 * pi, length.out = 200)
+  circle <- rbind(cos(theta), sin(theta))      # 2 x n
+  
+  pts <- t(A %*% circle)
+  colnames(pts) <- c("y1", "y2")
+  pts
+}
+
+
+#' Plot the prediction of a 'GeoNonStat' object on new locations
+#'
+#' @param prediction_block an element of the output of the 
+#' `predict.GeoNonStat()` function. 
+#' @param which_parameter parameter to plot, default to NULL.
+#' Should be one of `names(prediction_block)`
+#' @param which_summary summary to plot, default to "mean". On of the available 
+#' statistics of the summaries of the prediction object : 
+#' "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
+#' @param main character, title of the plot. 
+#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
+#' \code{\link{plotRecords}}
+#' @returns a plot
+#' @export
+#' 
+#' @examples
+#' # Recreating new data with less observations but same structure as example data
+#' locs <- cbind(rnorm(200), rnorm(200))
+#' X <- data.frame(matrix(rnorm(200*3), ncol=3))
+#' colnames(X) <- paste0("V", 1:3)
+#' testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))  
+#' testpredictions <- predict(processedGnsDemo, list("testdata" = testdata))
+#' plotPrediction(testpredictions$testdata,  "field", "mean")
+plotPrediction <- function(
+    prediction_block, which_parameter, which_summary, main = "automatic"){
+  sums <- prediction_block$summaries
+  if(is.null(which_parameter) || !(which_parameter %in% names(sums))) {
+    stop("`which_parameter` should be on of ", paste(names(sums), collapse=", "))
+  }
+  if(is.null(which_summary) || !(which_summary %in% colnames(sums[[which_parameter]]))) {
+    stop("`which_summary` should be on of ", 
+         paste(colnames(sums[[which_parameter]]), collapse=", "))
+  }
+  if(main =="automatic") main <- paste("Predicted", which_summary, "of", which_parameter)
+  plotPointillistPainting(
+    locs = prediction_block$observed_locs, 
+    field = prediction_block$summaries[[which_parameter]][,which_summary],
+    main = main
+  )
+}
+
+#' Plot the estimation of a GeoNonStat object
+#'
+#' @param object an object of class \code{GeoNonStat}
+#' @param estimation an output of the estimation function on object. 
+#' If time consuming, it is adviced to pre-compute estimation and pass it as 
+#' an argument. Default to NULL otherwise (recomputed before plot)
+#' @param which_parameter parameter to plot, default to NULL.
+#' Should be one of `names(estimation)`
+#' @param which_summary summary to plot, default to "mean". On of the available 
+#' statistics of estimation object : "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
+#' @param main character, title of the plot. 
+#' @seealso Other useful visualisation functions: \code{\link{plotPrediction}}, 
+#' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
+#' \code{\link{plotRecords}}
+#' @returns a plot
+#' @export
+#'
+#' @examples
+#' plotEstimation(object = processedGnsDemo, 
+#'                          which_parameter = "field", which_summary = "mean")
+plotEstimation <- function(
+    object, 
+    estimation = NULL, 
+    which_parameter = NULL, 
+    which_summary = "mean", 
+    main = "automatic"){
+  if(is.null(estimation)) estimation <- estimate(object)
+  est <- estimation$summaries$at_observed_locs
+  if(is.null(which_parameter) || !(which_parameter %in% names(est))) {
+    stop("`which_parameter` should be on of ", paste(names(est), collapse=", "))
+  }
+  if(is.null(which_summary) || !(which_summary %in% colnames(est[[which_parameter]]))) {
+    stop("`which_summary` should be on of ", 
+         paste(colnames(est[[which_parameter]]), collapse=", "))
+  }
+  if(main =="automatic") main <- paste("Estimated", which_summary, "of", which_parameter)
+  plotPointillistPainting(
+    locs = object$vecchia_approx$observed_locs, 
+    field = est[[which_parameter]][,which_summary], 
+    main = main
+  )
 }

@@ -4,7 +4,13 @@
 \alias{computeLogRange}
 \title{Computes a Vecchia sparse Cholesky factor and its derivatives}
 \usage{
-computeLogRange(range_beta, vecchia_approx, range_X, PP = NULL)
+computeLogRange(
+  range_beta,
+  vecchia_approx,
+  range_X,
+  reparametrize = T,
+  PP = NULL
+)
 }
 \arguments{
 \item{range_beta}{parameter for the range.
@@ -25,6 +31,7 @@ a list
 Computes a Vecchia sparse Cholesky factor and its derivatives
 }
 \examples{
+set.seed(123)
 locs <- cbind(runif(1000), runif(1000))
 vecchia_approx <- createVecchia(locs)
 X <- data.frame(rnorm(nrow(locs)))

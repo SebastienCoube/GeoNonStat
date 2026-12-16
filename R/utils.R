@@ -1,76 +1,23 @@
-#' Is a numeric include in an interval ?
-#'
-#' @param bounds Numeric of length 2, bounds of the interval.
-#' @param x a numeric value to test (or a vector)
-#' @param includeBounds logical (of length 1 or 2). Are the bounds included in the interval ?
-#'
-#' @returns a logical value, of same length as x
-#' @export
-#'
-#' @examples
-#' inBounds(c(0, 12), 0, includeBounds = FALSE)
-#' inBounds(c(0, 12), 12, includeBounds = TRUE)
-inBounds <- function(bounds, x, includeBounds = FALSE) {
-  if (length(bounds) != 2 || !is.numeric(bounds)) stop("bounds should be a numeric of length 2")
-  if (length(includeBounds) == 1) includeBounds <- rep(includeBounds, 2)
-  if (length(includeBounds) != 2 || !is.logical(includeBounds)) stop("includeBounds should be a logical of length 1 or 2")
-  includeBounds <- 1 * includeBounds + 1
-  res1 <- switch(includeBounds[1],
-    (x > bounds[1]),
-    (x >= bounds[1])
-  )
-  res2 <- switch(includeBounds[2],
-    (x < bounds[2]),
-    (x <= bounds[2])
-  )
-  res <- (res1 & res2)
-  return(res)
-}
 
-
-#' Exponential of a square matrix, adding a small numeric value on the diagonal
+#' Subset a list containing matrices or a data.frames objects.
+#' If NULL, return NULL
 #'
-#' @param coords a numeric vector, of length such as
-#' `(sqrt(8 * length(coords) + 1) - 1) / 2` is an integer
-#' @param eps a numeric value, default to .0001
+#' @param data a list containing matrices or data.frames objects.
+#' @param idx a numeric vector of indexes to filter rows
 #'
-#' @returns a square matrix
-#' @export
+#' @returns a list
 #' @keywords internal
-#'
-#' @examples
-#' expmat(c(1, 2, 3, 4, 5, 6))
-expmat <- function(coords, eps = 0.0001) {
-  res <- expm::expm(symmat(coords))
-  res + diag(eps, nrow(res), ncol(res))
+subsetData <- function(data, idx) {
+  lapply(data, function(x) {
+    if (is.null(x)) return(NULL) 
+    if(is.data.frame(x)) return(x[idx, , drop=FALSE])
+    if(is.matrix(x)) return(x[idx, , drop=FALSE])
+    if(is.vector(x)) return(x[idx])
+    return(stop("subsetData only works on data.frame, matrix or vector"))
+  })
 }
 
-
-#' Create symetric matrix from coordinates
-#'
-#' @param coords a numeric vector, of length such as
-#' `(sqrt(8 * length(coords) + 1) - 1) / 2` is an integer
-#'
-#' @returns a matrix
-#' @export
-#' @keywords internal
-#'
-#' @examples
-#' symmat(c(1, 2, 3, 4, 5, 6))
-symmat <- function(coords) {
-  # check if length of vector is compatible
-  n <- (sqrt(8 * length(coords) + 1) - 1) / 2
-  if (as.integer(n) != n || n <= 0) {
-    stop("length of coords incompatible with a symetric matrix")
-  }
-  symmat <- matrix(0, nrow = n, ncol = n)
-  diag(symmat) <- coords[1:n]
-  symmat[lower.tri(symmat)] <- coords[-seq_len(n)]
-  symmat[upper.tri(symmat)] <- symmat[lower.tri(symmat)]
-  return(symmat)
-}
-
-#' Title
+#' Naïve greedy coloring of the moral graph
 #'
 #' @param M a SparseMatrix
 #'
@@ -108,21 +55,13 @@ naiveGreedyColoring <- function(M) {
   return(cols)
 }
 
-#' Title TODO
+#' decompress cholesky matrix
 #'
 #' @param vecchia_approx  an object created by `vecchia_approx()`
 #' @param compressed_sparse_chol an object created with `compute_sparse_chol()`
 #'
 #' @returns a sparse triangular matrix
-#' @export
-#' @keywords internal
 decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
-  # Matrix::sparseMatrix(
-  #   i = vecchia_approx$sparse_chol_i,
-  #   p = vecchia_approx$sparse_chol_p,
-  #   x = compressed_sparse_chol[, 1, ][vecchia_approx$sparse_chol_x_reorder],
-  #   triangular = TRUE
-  # )
   n <- length(vecchia_approx$sparse_chol_p) - 1L
   return(
     new("dtCMatrix",
@@ -135,6 +74,24 @@ decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
     )
   )
 }
+
+# Reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+rangeReparamMat <- function(anisotropic = FALSE)
+{
+  if(anisotropic) {
+    return(matrix(c(1 / sqrt(2), 1 / sqrt(2), 0, 1 / sqrt(2), -1 / sqrt(2), 0, 0, 0, 1), 3) * sqrt(2) * 2) 
+  } else {
+    return(2) 
+  }
+}
+
+# Inverse reparametrization matrix for the range parameters
+# @returns a matrix with 3 columns if anisotropic, 1 if isotropic
+solveRangeReparamMat <- function(anisotropic = FALSE){
+  solve(rangeReparamMat(anisotropic))
+}
+
 
 #' Computes a Vecchia sparse Cholesky factor and its derivatives
 #'
@@ -151,6 +108,7 @@ decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(123)
 #' locs <- cbind(runif(1000), runif(1000))
 #' vecchia_approx <- createVecchia(locs)
 #' X <- data.frame(rnorm(nrow(locs)))
@@ -181,16 +139,18 @@ decompressChol <- function(vecchia_approx, compressed_sparse_chol) {
 computeLogRange <- function(range_beta,
                             vecchia_approx,
                             range_X,
+                            reparametrize = T,
                             PP = NULL) {
+  Y <- range_beta
   if (ncol(range_beta) == 3) {
-    Y <- range_beta %*% matrix(c(1 / sqrt(2), 1 / sqrt(2), 0, 1 / sqrt(2), -1 / sqrt(2), 0, 0, 0, 1), 3) * sqrt(2) * 2
+    if(reparametrize)Y <- range_beta %*% rangeReparamMat(TRUE)
   } else if (ncol(range_beta) == 1) {
-    Y <- range_beta * 2
+    if(reparametrize)Y <- range_beta * rangeReparamMat(FALSE)
   } else {
     stop("range_beta is expected to have 1 (isotropic case) or 3 (anisotropic case) columns")
   }
 
-  log_range <- as.matrix(
+  log_range <- #as.matrix(
     xPPMultRight(
       vecchia_approx = vecchia_approx,
       X = range_X$X_locs,
@@ -198,163 +158,10 @@ computeLogRange <- function(range_beta,
       Y = Y,
       permutate_PP_to_obs = FALSE
     )
-  )
+  #)
   return(log_range)
 }
 
-
-#' Compute prior logarithmic density of a matrix
-#'
-#' @param beta a numeric matrix, with 1 (isotropic case) or 3 (anisotropic case) columns
-#' @param n_PP number of PP
-#' @param beta0_mean numeric value, mean of beta_0
-#' @param beta0_var numeric value, mean of beta_0
-#' @param log_scale numeric vector of length 1 for a 1 column beta matrix
-#' and length 2 for a 1 column beta matrix
-#' @description
-#' #'   beta follows a Normal distribution, with independent components.
-#'
-#'   -------------------------------------------------------------------------------
-#'   In the isotropic case, beta has one column.
-#'   It has 3 categories of rows :
-#'   - the first row, corresponding to the Intercept.
-#'   - the next rows, corresponding to the rest of the explanatory variables if there are any.
-#'   - the last rows, corresponding to the PP coefficients if there are any.
-#'
-#'                 The mean is a vector     The diagonal of the variance matrix is
-#'                      with shape :                    a vector with shape :
-#'
-#'    (Intercept)      beta_0_mean                           beta_0_var
-#'                 |-       0                                   0.01
-#'                 |        0                                   0.01
-#'            X   -|        0                                   0.01
-#'                 |        0                                   0.01
-#'                 |_       0                                   0.01
-#'                 |-       0                          exp(range_log_scale)
-#'                 |        0                          exp(range_log_scale)
-#'            PP  -|        0                          exp(range_log_scale)
-#'                 |        0                          exp(range_log_scale)
-#'                 |        0                          exp(range_log_scale)
-#'                 |_       0                          exp(range_log_scale)
-#'
-#'   -------------------------------------------------------------------------------
-#'
-#'   In the anisotropic case, beta has 3 columns, one for the Range, two for the Anisotropy
-#'   The categories of rows are the same as in the Isotropic case.
-#'
-#'   The mean and the diagonal of the variance matrix are stored under
-#'   the shape of matrices with 3 columns, like beta.
-#'
-#'                                     mean                                                        variance
-#'
-#'                      (range)      (aniso)    (aniso)
-#'
-#'    (Intercept)      beta_0_mean      0           0                     beta_0_var                  0.01                      0.01
-#'                 |-       0           0           0                        0.01                     0.01                      0.01
-#'                 |        0           0           0                        0.01                     0.01                      0.01
-#'            X   -|        0           0           0                        0.01                     0.01                      0.01
-#'                 |        0           0           0                        0.01                     0.01                      0.01
-#'                 |_       0           0           0                        0.01                     0.01                      0.01
-#'                 |-       0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'                 |        0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'            PP  -|        0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'                 |        0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'                 |        0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'                 |_       0           0           0               exp(range_log_scale[1])  exp(range_log_scale[2])   exp(range_log_scale[2])
-#'
-#' @returns a numeric value
-#' @export
-#' @keywords internal
-#'
-#' @examples
-#' betaPriorLogDens(
-#'   beta = matrix(rnorm(300), 100, ncol = 3),
-#'   n_PP = 90,
-#'   beta0_mean = -5,
-#'   beta0_var = 2,
-#'   log_scale = c(-3, -2)
-#' )
-betaPriorLogDens <- function(beta,
-                             n_PP,
-                             beta0_mean,
-                             beta0_var,
-                             log_scale) {
-  nrb <- nrow(beta)
-  ncb <- ncol(beta)
-  if (is.null(n_PP)) n_PP <- 0
-  if (!ncb %in% c(1, 3)) stop("beta is expected to have 1 or 3 columns")
-  if (n_PP > nrb + 2) stop("n_PP can't be greater than nrow(beta) + 2")
-
-  mean_mat <- matrix(0, nrb, ncb)
-  var_mat <- matrix(0.01, nrb, ncb)
-  mean_mat[1, 1] <- beta0_mean # Intercept for range
-  var_mat[1, 1] <- beta0_var # Intercept for range
-  determinant_part = 0
-  if(n_PP>0){
-    var_mat[-seq_len(nrb - n_PP), 1] <- exp(log_scale[1])
-    if (ncb == 3) {
-      if (!length(log_scale) == 2) {
-        stop("log_scale is supposed to be of length 2")
-      }
-      var_mat[-seq_len(nrb - n_PP), c(2, 3)] <- exp(log_scale[2])
-    }
-    determinant_part <- -0.5 * log_scale[1] * n_PP
-    if (length(log_scale) == 2) {
-      determinant_part <- determinant_part - 2 * 0.5 * log_scale[2] * n_PP
-    }
-  }
-  quadratic_part <- -0.5 * sum((beta - mean_mat)^2 / var_mat)
-  return(quadratic_part + determinant_part)
-}
-
-#' Compute gradient of logarithmic density prior
-#'
-#' @param beta a numeric matrix, with 1 (isotropic case) or 3 (anisotropic case) columns
-#' @param n_PP number of prediction points.
-#' @param beta0_mean numeric value, mean of beta_0
-#' @param beta0_var numeric value, mean of beta_0
-#' @param log_scale TODO
-#'
-#' @returns an array
-#' @export
-#' @keywords internal
-#' @examples
-#' betaPriorLogDensDerivative(
-#'   beta = matrix(rnorm(300), 100, 3),
-#'   n_PP = 90,
-#'   beta0_mean = -5,
-#'   beta0_var = 2,
-#'   log_scale = c(-3, -2)
-#' )
-betaPriorLogDensDerivative <- function(beta,
-                                       n_PP,
-                                       beta0_mean,
-                                       beta0_var,
-                                       log_scale) {
-  nrb <- nrow(beta)
-  ncb <- ncol(beta)
-  if (!ncb %in% c(1, 3)) {
-    stop("beta is expected to have 1 or 3 columns")
-  }
-  if(is.null(n_PP))n_PP <- 0
-  if (n_PP > nrb + 2) {
-    stop("n_PP can't be greater than nrow(beta) + 2")
-  }
-  mean_mat <- matrix(0, nrb, ncb)
-  var_mat <- matrix(0.01, nrb, ncb)
-  mean_mat[1, 1] <- beta0_mean
-  var_mat[1, 1] <- beta0_var
-  if(n_PP > 0){
-    var_mat[-seq_len(nrb - n_PP), 1] <- exp(log_scale[1])
-    if (ncb == 3) {
-      if (!length(log_scale) == 2) {
-        stop("log_scale is supposed to be of length 2")
-      }
-      var_mat[-seq_len(nrb - n_PP), c(2, 3)] <- exp(log_scale[2])
-    }
-  }
-  return(-(beta - mean_mat) / var_mat)
-}
 
 #' @title Multiply the concatenation of a matrix of covariates and a PP by a matrix
 #' @description
@@ -365,13 +172,14 @@ betaPriorLogDensDerivative <- function(beta,
 #' @param PP either a PP whose basis will be multiplied by the last columns of Y
 #' @param Y the matrix who multiplies the covariates and the PP
 #' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param permutate_PP_to_obs TODO
+#' @param permutate_PP_to_obs logical, default to FALSE. Permutate PP ?
 #'
 #' @returns a matrix
 #' @export
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' locs <- cbind(runif(1000), runif(1000))
 #' locs <- rbind(locs, locs)
 #' vecchia_approx <- createVecchia(locs, 12)
@@ -393,25 +201,6 @@ betaPriorLogDensDerivative <- function(beta,
 #' )
 #' plotPointillistPainting(vecchia_approx$locs, res3,
 #'   main = "PP + covariates,\n one covariate for each location", pch = 15
-#' )
-#'
-#' # TODO Nun functional example
-#' # # multiplying PP and matrix of covariates with an index
-#' # X_by_obs = cbind(1, vecchia_approx$observed_locs, rnorm(vecchia_approx$n_obs))
-#' # res4 <- xPPMultRight(X = X_by_obs, PP = PP,
-#' #                        Y = c(covariate_coefficients, knots_coeffs),
-#' #                        vecchia_approx = vecchia_approx)
-#' # plotPointillistPainting(vecchia_approx$observed_locs,
-#' #                           res4,
-#' #                           main = "PP + covariates,\n  one covariate for each observation")
-#'
-#' # multiplying
-#' X_by_obs <- cbind(1, vecchia_approx$observed_locs, rnorm(vecchia_approx$n_obs))
-#' res5 <- xPPMultRight(
-#'   X = NULL, PP = PP,
-#'   Y = diag(1, PP$n_knots),
-#'   vecchia_approx = vecchia_approx,
-#'   permutate_PP_to_obs = TRUE
 #' )
 xPPMultRight <- function(X = NULL,
                          PP = NULL,
@@ -466,9 +255,8 @@ xPPMultRight <- function(X = NULL,
     res <- as.matrix(res)
   }
   if (ncol(res) == 3) {
-    colnames(res) <- c("det", "an", "an")
-  }
-  if (ncol(res) == 1) {
+    colnames(res) <- c("det", "aniso1", "aniso2")
+  } else if (ncol(res) == 1) {
     colnames(res) <- "det"
   }
   return(res)
@@ -481,7 +269,7 @@ xPPMultRight <- function(X = NULL,
 #' @param PP either a PP whose basis will be multiplied by the last columns of Y
 #' @param Y the matrix who multiplies the covariates and the PP
 #' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param permutate_PP_to_obs logical, default to FALSE. TODO
+#' @param permutate_PP_to_obs logical, default to FALSE. Permutate PP ?
 #'
 #' @returns a matrix
 #' @export
@@ -517,19 +305,23 @@ xPPCrossprod <- function(X,
                          Y,
                          vecchia_approx = NULL,
                          permutate_PP_to_obs = FALSE) {
-  if (nrow(X) != nrow(Y)) {
+  if(!is.null(X)){if (nrow(X) != nrow(Y)) {
     stop("X and Y should have the same number of rows")
-  }
+  }}
   if (permutate_PP_to_obs && is.null(vecchia_approx)) {
     stop("To permutate PP to observed values vecchia_approx needs to be provided.")
   }
   if (!is.null(PP)) {
-    if (nrow(X) != nrow(PP$vecchia_locs)) {
-      stop("X should have the same number of rows as locations in vecchia")
-    }
     if (is.null(vecchia_approx)) {
       stop("PP provided, vecchia_approx should be provided too")
     }
+    if(!is.null(X)){if ((nrow(X) != nrow(PP$vecchia_locs)) & (!permutate_PP_to_obs)) {
+      stop("X should have the same number of rows as locations in vecchia (permutate_PP_to_obs = FALSE)")
+    }}
+    if(!is.null(X)){if ((nrow(X) != vecchia_approx$n_obs) & (permutate_PP_to_obs)) {
+      stop("X should have the same number of rows as observations in vecchia (permutate_PP_to_obs = TRUE)")
+    }}
+  
     if (vecchia_approx$n_locs != nrow(PP$vecchia_locs)) {
       stop("vecchia_approx should have the same number of locations as the locations of PP")
     }
@@ -537,13 +329,14 @@ xPPCrossprod <- function(X,
   if (!is.matrix(Y)) {
     Y <- as.matrix(Y)
   }
-  res <- crossprod(x = X, y = Y)
+  res <- NULL
+  if(!is.null(X)){res <- crossprod(x = X, y = Y)}
   if (!is.null(PP)) {
     if (permutate_PP_to_obs) {
       Y <- vecchia_approx$locs_match_matrix %*% Y
     }
     res <-
-      rbind(res, Matrix::solve(Matrix::t(PP$sparse_chol), rbind(matrix(
+      rbind(res, Matrix::solve(PP$t_sparse_chol, rbind(matrix(
         0, nrow(PP$knots), ncol(Y)
       ), Y))[1:PP$n_knots, , drop = FALSE])
   }
@@ -551,4 +344,61 @@ xPPCrossprod <- function(X,
     res <- as.matrix(res)
   }
   return(res)
+}
+
+
+noiseVar <- function(X, PP, vecchia_approx, noise_beta){
+  return(exp(as.vector(xPPMultRight(
+    X = X, PP = PP,
+    vecchia_approx = vecchia_approx, Y = noise_beta,
+    permutate_PP_to_obs = TRUE
+  ))))
+}
+
+
+printFuturePlan <- function(verbose=TRUE) {
+  usedPlan <- utils::capture.output({
+    print(future::plan())
+  })[1]
+  if(verbose){
+    cat("-------- The parallelism on chains is", usedPlan, "--------\n")
+    cat("         you can change it by using                        \n")
+    cat("         future::plan(multicore, workers=x)    # if supported \n")
+    cat("         future::plan(multisession, workers=x) # on Windows or RStudio\n")
+    cat("         future::plan(sequential)              # no parallelism\n")
+    cat("-------- MCMC Running..... --------\n")
+  }
+}
+
+
+#' Is a numeric included in an interval ?
+#'
+#' @param bounds Numeric of length 2, bounds of the interval.
+#' @param x a numeric value to test (or a vector, or a matrix)
+#' @param includeBounds logical (of length 1 or 2). Are the bounds included in the interval ?
+#'
+#' @returns a logical value, of same length as x
+#' @export
+#' @keywords internal
+#'
+#' @examples
+#' inBounds(c(0, 12), 0, includeBounds = FALSE)
+#' inBounds(c(0, 12), 12, includeBounds = TRUE)
+inBounds <- function(bounds, x, includeBounds = FALSE) {
+  if (!is.numeric(bounds) || (is.matrix(bounds) && ncol(bounds) != 2) || 
+      (!is.matrix(bounds) && length(bounds) != 2)) {
+    stop("bounds should be a numeric of length 2, or a 2-column matrix")
+  }
+  if (length(includeBounds) == 1) includeBounds <- rep(includeBounds, 2)
+  if (length(includeBounds) != 2 || !is.logical(includeBounds)) stop("includeBounds should be a logical of length 1 or 2")
+  
+  if (is.matrix(bounds)) {
+    lower <- bounds[, 1]; upper <- bounds[, 2]
+  } else {
+    lower <- bounds[1]; upper <- bounds[2]
+  }
+  
+  res1 <- if (includeBounds[1]) x >= lower else x > lower
+  res2 <- if (includeBounds[2]) x <= upper else x < upper
+  res1 & res2
 }

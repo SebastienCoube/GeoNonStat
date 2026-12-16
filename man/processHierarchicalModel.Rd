@@ -14,24 +14,26 @@ processHierarchicalModel(
   matern_smoothness,
   observed_field,
   covariates,
-  anisotropic
+  anisotropic = FALSE
 )
 }
 \arguments{
 \item{vecchia_approx}{an object created by `vecchia_approx()`}
 
-\item{noise_PP}{either an object of class PP used to model the field 
+\item{noise_PP}{either an object of class PP used to model the field
 of log-noise parameters, or NULL in which case the model is stationary}
 
-\item{noise_log_scale_bounds}{either a length 2 numeric vector bounding 
-uniform prior for the log-marginal variance of the noise's PP, 
+\item{noise_log_scale_bounds}{either a length 2 numeric vector bounding
+uniform prior for the log-marginal variance of the noise's PP,
 or NULL in which case the bounds are set automatically.}
 
-\item{range_PP}{TODO}
+\item{range_PP}{an object of class `PP` used to model spatial variations of
+the range of the latent field, or NULL.}
 
-\item{range_log_scale_bounds}{TODO}
+\item{range_log_scale_bounds}{numeric vector of size 2. Real valued bounds
+for the uniform prior of the latent field marginal variance}
 
-\item{observed_locs}{TODO}
+\item{observed_locs}{a matrix of spatial coordinates where observations are done}
 
 \item{matern_smoothness}{numerical value, a Matérn smoothness parameter,
 either 0.5 (aka ``exponential kernel'') or 1.5}
@@ -49,11 +51,12 @@ a list
 Initialize hierarchical model
 }
 \examples{
+set.seed(42)
 nobs <- 10000
 observed_locs <- cbind(runif(nobs), runif(nobs))
 observed_field <- rnorm(nobs)
 vecchia_approx <- createVecchia(observed_locs)
-PP <- createPP(vecchia_approx)
+PP <- createPP(vecchia_approx, plot=FALSE)
 X <- as.data.frame(cbind(observed_locs, observed_locs^2))
 covariates <- list()
 covariates$X <- processCovariates(X, vecchia_approx = vecchia_approx)

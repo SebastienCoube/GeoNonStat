@@ -2,27 +2,18 @@
 % Please edit documentation in R/estimate.R
 \name{estimate}
 \alias{estimate}
-\title{Estimate the records of a GeoNonStat object.}
+\title{Estimation of the model parameters using the MCMC records of a GeoNonStat object.}
 \usage{
-estimate(object, burn_in = 0.1, keep = "all")
+estimate(object, burn_in, ...)
 }
 \arguments{
-\item{object}{a GeoNonStat object containing records}
+\item{object}{an object of class GeoNonStat}
 
-\item{burn_in}{numeric, value, between 0 and 1. Gives the percentage of
-first records that should be removed If burn_in = 0.1 : the first 10% of
-records will be removed from the result.}
+\item{burn_in}{numeric, value, between 0 and 1. Gives the proportion of
+first records that should be removed. Default to 0.1}
 
-\item{keep}{character vector. What params should be kept. Can also be
-`"all"`, to keep all parameters, or `"all_even_the_field"` to keep all
-parameters, event the `field.`}
-}
-\value{
-a list of numerical summary by parameters.
+\item{...}{additional argument (unused)}
 }
 \description{
-Estimate the records of a GeoNonStat object.
-}
-\examples{
-estimate(processedGnsDemo)
+Estimation of the model parameters using the MCMC records of a GeoNonStat object.
 }

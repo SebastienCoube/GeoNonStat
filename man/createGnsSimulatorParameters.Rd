@@ -2,7 +2,7 @@
 % Please edit documentation in R/simulateFakeData.R
 \name{createGnsSimulatorParameters}
 \alias{createGnsSimulatorParameters}
-\title{From a GeoNonStatSimulator object, creates regression coefficients at the right format}
+\title{From a GeoNonStatSimulator object, creates parameters at the right format}
 \usage{
 createGnsSimulatorParameters(
   gns_simulator,
@@ -11,32 +11,30 @@ createGnsSimulatorParameters(
   noise_intercept = NULL,
   noise_PP_log_var = NULL,
   field_log_var = NULL,
-  verbose = TRUE,
-  seed = 1
+  verbose = TRUE
 )
 }
 \arguments{
 \item{gns_simulator}{an object created by `createGnsSimulator()`}
 
-\item{range_intercept}{TODO}
+\item{range_intercept}{numeric value, for the intercept of range. Default to NULL (set to 0)}
 
-\item{range_PP_log_var}{TODO}
+\item{range_PP_log_var}{log var for PP range. Default to NULL (0). Numeric value of 
+length `1 + gns_simulator$anisotropic`.}
 
-\item{noise_intercept}{TODO}
+\item{noise_intercept}{numeric value, for the intercept of noise. Default to NULL (set to 0)}
 
-\item{noise_PP_log_var}{TODO}
+\item{noise_PP_log_var}{numeric value, for the log variance of noise PP. Default to NULL (set to -6)}
 
-\item{field_log_var}{TODO}
+\item{field_log_var}{numeric value, log variance of the field. Default to NULL (set to 0)}
 
 \item{verbose}{logical, default to TRUE. Active verbose mode ?}
-
-\item{seed}{integer value, seed used for reproducibility purposes. Default to 1}
 }
 \value{
 a list
 }
 \description{
-From a GeoNonStatSimulator object, creates regression coefficients at the right format
+From a GeoNonStatSimulator object, creates parameters at the right format
 }
 \examples{
 set.seed(2)
@@ -54,8 +52,8 @@ X <- data.frame(
 
 # X_range = as.data.frame(observed_locs)
 
-PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 
 
 # full monty

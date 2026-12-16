@@ -10,7 +10,7 @@ processCovariates(X, vecchia_approx, PP = NULL, one_obs_per_locs = FALSE)
 \arguments{
 \item{X}{a data.frame with as many rows as vecchia_approx$observed_locs}
 
-\item{vecchia_approx}{an object created by `vecchia_approx()`}
+\item{vecchia_approx}{an object created by `createVecchia()`}
 
 \item{PP}{an object of class PP,}
 
@@ -26,6 +26,7 @@ processCovariates : pre-processes covariates by adding an intercept,
 creating useful indices, and pre-computing useful matrices and vectors
 }
 \examples{
+set.seed(42)
 nlocs <- 5000
 nobs <- 10000
 unique_locs <- cbind(runif(nlocs), runif(nlocs))

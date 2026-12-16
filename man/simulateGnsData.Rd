@@ -2,7 +2,7 @@
 % Please edit documentation in R/simulateFakeData.R
 \name{simulateGnsData}
 \alias{simulateGnsData}
-\title{simulates fake data}
+\title{Simulates fake data}
 \usage{
 simulateGnsData(gns_simulator, gns_params, num_threads = 5)
 }
@@ -14,11 +14,11 @@ simulateGnsData(gns_simulator, gns_params, num_threads = 5)
 \item{num_threads}{integer, number of treads to use. Default to 1.}
 }
 \value{
-a list
+A list containing the simulated data
 }
 \description{
 From a GeoNonStatSimulator object and
-regression coefficients at the right format,
+parameters at the right format,
 simulates fake data
 }
 \examples{
@@ -35,8 +35,8 @@ X <- data.frame(
   V4 = rnorm(nrow(observed_locs))
 )
 
-PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 
 # full monty
 gns_simulator <- createGnsSimulator(

@@ -1,561 +1,267 @@
-# ExtendVecchia = function(vecchia_approx, new_locs){
-# }
-#
-# Predict = function(geo_non_stat, burn_in = .1,
-#                    new_locs,
-#                    new_X = NULL,
-#                    new_noise_X = NULL,
-#                    new_range_X = NULL
-#                    ){
-#   aggregated_records = AggregateRecords(geo_non_stat, burn_in)
-#   res = lapply(res, summarize)
-#   return(res)
-# }
+# TODO some documentation ?
+# TODO Checker que les X dans predict ont la meme taille que ceux dans initialization ?
+
+rbind_by_name <- function(x) {
+  nms <- names(x[[1]])
+  res <- lapply(nms, function(nm) {
+    elems <- lapply(x, `[[`, nm)
+    is_null <- vapply(elems, is.null, logical(1))
+    if (all(is_null)) return(NULL)
+    if (any(is_null)) {
+      stop("Element '", nm, "' is missing from some of the data lists")
+    }
+    if (all(vapply(elems, function(e) is.matrix(e) || is.data.frame(e), logical(1)))) {
+      do.call(rbind, unname(elems))
+    } else {
+      do.call(c, unname(elems))
+    }
+  })
+  names(res) <- nms
+  res
+}
+
+# Predicts a PP over new spatial locations
+PPPredict <- function(PP, vecchia_approx_chunk) {
+  if (is.null(PP)) return(NULL)
+  return(createPP(
+    vecchia_approx = vecchia_approx_chunk, matern_range = PP$matern_range,
+    knots = PP$knots, reorder_knots = F, plot = F, verbose = F))
+}
 
 
-# #' Summarize an array TODO
-# #'
-# #' @param samples an array
-# #'
-# #' @returns an array
-# #' @export
-# #'
-# #' @examples
-# #' myarray <- array(abs(rnorm(8)), dim = c(2, 2, 2))
-# #' get_array_summary(myarray)
-# get_array_summary = function(samples)
-# {
-#   if(any(is.na(samples))) message("there are NAs in the samples")
-#   if(is.null(samples)) return(NULL)
-#   if(dim(samples)[2]>1 |  length(dim(samples))==2){
-#       out = apply(X = samples,
-#                   MARGIN = c(1, 2),
-#                   FUN = function(x)c(mean(x, na.rm = T),
-#                                      quantile(x, c(0.025, 0.5, 0.975), na.rm = T),
-#                                      sd(x, na.rm = T)))
-#   }
-#   if(dim(samples)[2]==1){
-#     cl = parallel::makeCluster(parallel::detectCores()-1)
-#     out = parallel::parApply(cl = cl,
-#                              X = samples,
-#                              MARGIN = c(1),
-#                              FUN = function(x)c(mean(x, na.rm = T),
-#                                                 quantile(x, c(0.025, 0.5, 0.975), na.rm = T),
-#                                                 sd(x, na.rm = T)))
-#     parallel::stopCluster(cl)
-#     out = array(out, dim = c(nrow(out), ncol(out), 1))
-#   }
-#   dimnames(out)[[1]] = c("mean", "q0.025", "median", "q0.975", "sd")
-#   out
-# }
-#
-#
-# #' Predicts the latent field at unobserved locations
-# #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# #' @param predicted_locs A set of predicted locations disjunct from the locations of mcmc_nngp_list
-# #' @param X_range_pred Covariates for the range observed at predicted_locs
-# #' @param X_scale_pred Covariates for the marginal variance observed at predicted_locs
-# #' @param burn_in MCMC burn-in
-# #' @param num_threads_per_chain Number of OMP threads for the predictions
-# #' @param lib.loc Location of libraries if installed in manually specified folder
-# #' @param parallel logical. Use parallel processing ? Default to TRUE
-# #'
-# #' @returns a list
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# predict_latent_field = function(mcmc_nngp_list, predicted_locs, X_range_pred = NULL, X_scale_pred = NULL, burn_in = .5, num_threads_per_chain = 1, lib.loc = NULL, parallel = T)
-# {
-#   # Sanity checks
-#   if(length(intersect(split(predicted_locs, row(predicted_locs)), split(mcmc_nngp_list$data$locs, row(mcmc_nngp_list$data$locs)) )) > 0) stop("the predicted locations must contain none of the original observed locations, use estimate instead")
-#   if(!is.null(X_range_pred))if(nrow(X_range_pred)!=nrow(predicted_locs))stop("X_range_pred must have the same Number of rows as predicted_locs")
-#   if(!is.null(X_scale_pred))if(nrow(X_scale_pred)!=nrow(predicted_locs))stop("X_scale_pred must have the same Number of rows as predicted_locs")
-#   if(!is.null(X_scale_pred))if(!is.null(X_range_pred))if(nrow(X_scale_pred)!=nrow(X_range_pred))stop("X_scale_pred and X_range_pred must have the same Number of rows")
-#   n_cores = min(parallel::detectCores()-1, length(mcmc_nngp_list$records))
-#   # Dealing with duplicated data
-#   duplicated_idx = duplicated(predicted_locs)
-#   order_idx = GpGp::order_maxmin(predicted_locs[!duplicated_idx,])
-#   X_range_pred_unique   = X_range_pred[!duplicated_idx,][order_idx,]
-#   X_scale_pred_unique   = X_scale_pred[!duplicated_idx,][order_idx,]
-#   predicted_locs_unique = predicted_locs[!duplicated_idx,][order_idx,]
-#   # surjection from duplicated locs to unique locs
-#   locs_match = match(split(predicted_locs, row(predicted_locs)), split(predicted_locs_unique, row(predicted_locs_unique)))
-#   # injection from unique locs to duplicated locs
-#   hctam_scol_1 = sapply(split(seq(nrow(predicted_locs)), locs_match), function(x)x[1])
-#   # adding intercept to prediction regressors
-#   X_range_pred_unique = cbind(rep(1, nrow(predicted_locs_unique)), X_range_pred_unique)
-#   X_scale_pred_unique = cbind(rep(1, nrow(predicted_locs_unique)), X_scale_pred_unique)
-#   # binding regressors of observed and predicted locations
-#   X_range = rbind(as.matrix(mcmc_nngp_list$data$covariates$range_X$X_locs), as.matrix(X_range_pred_unique))
-#   X_scale = rbind(as.matrix(mcmc_nngp_list$data$covariates$scale_X$X_locs), as.matrix(X_scale_pred_unique))
-#   # constructing NNarray of observed and predicted locations
-#   locs = rbind(mcmc_nngp_list$data$locs, predicted_locs_unique)
-#   NNarray = rbind(mcmc_nngp_list$vecchia_approx$NNarray, GpGp::find_ordered_nn(locs, m = ncol(mcmc_nngp_list$vecchia_approx$NNarray)-1)[-seq(mcmc_nngp_list$vecchia_approx$n_locs),])
-#   NNarray_non_NA = !is.na(NNarray)
-#   sparse_chol_row_idx = row(NNarray)[NNarray_non_NA]
-#   sparse_chol_column_idx = NNarray[NNarray_non_NA]
-#   # constructing NNarray of observed and predicted locations for parameter fields
-#   if(mcmc_nngp_list$hierarchical_model$scale_PP | mcmc_nngp_list$hierarchical_model$range_PP)
-#   {
-#     PP = mcmc_nngp_list$hierarchical_model$PP
-#     PP_ = mcmc_nngp_list$hierarchical_model$PP
-#     # appending predicted locations to NNarray
-#     NNarray_p = GpGp::find_ordered_nn(rbind(PP$knots, PP$unique_reordered_locs, predicted_locs_unique), m = ncol(PP_$NNarray)-1)
-#     NNarray_non_NA_p = !is.na(NNarray_p)
-#     sparse_chol_row_idx_p = row(NNarray_p)[NNarray_non_NA_p]
-#     sparse_chol_column_idx_p = NNarray_p[NNarray_non_NA_p]
-#     PP_$unique_reordered_locs = rbind(PP$unique_reordered_locs, predicted_locs_unique)
-#     PP_$sparse_chol =  Matrix::sparseMatrix(
-#       i = sparse_chol_row_idx_p,
-#       j = sparse_chol_column_idx_p,
-#       x = GpGp::vecchia_Linv(
-#         covparms = c(1, PP$matern_range, .0001),
-#         covfun_name = "matern15_isotropic",
-#         NNarray = NNarray_p,
-#         locs = rbind(PP_$knots, PP_$unique_reordered_locs))[NNarray_non_NA_p],
-#       triangular = T
-#     )
-#     PP_$idx = c(PP$idx, nrow(PP$unique_reordered_locs)+locs_match)
-#     #### testing PP
-#     ## seed_vector =  rnorm(PP_$n_PP + nrow(PP_$unique_reordered_locs))
-#     ## plotPointillistPainting(PP_$unique_reordered_locs[PP_$idx,], xPPMultRight(PP = PP_, use_PP = T, Y = seed_vector[seq(PP$n_PP)]), cex = .3)
-#     ## plotPointillistPainting(PP$unique_reordered_locs[PP$idx,], xPPMultRight(PP = PP, use_PP = T, Y = seed_vector[seq(PP$n_PP)]), cex = .3)
-#   }
-#
-#   # burn in
-#   kept_iterations = seq(length(mcmc_nngp_list$iterations$thinning))[which(mcmc_nngp_list$iterations$thinning > mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in)]
-#   i_start = max(which(mcmc_nngp_list$iterations$thinning < mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in))
-#   # useful stuff
-#   n_samples = length(kept_iterations)
-#   hierarchical_model = mcmc_nngp_list$hierarchical_model
-#   vecchia_approx = mcmc_nngp_list$vecchia_approx
-#   # samples function
-#   get_samples = function(chain)
-#   {
-#     res = list()
-#     # creating arrays
-#     # fields
-#     res$field = array(0, dim = c(nrow(predicted_locs_unique), 1, n_samples))
-#     res$log_scale = array(0, dim = c(nrow(predicted_locs_unique), 1, n_samples))
-#     res$log_range = array(0, dim = c(nrow(predicted_locs_unique), dim(chain$range_beta)[2], n_samples))
-#     # looping over saved observations
-#     i_predict = 20
-#     for(i_predict in seq(n_samples))
-#     {
-#       # computing NNGP factor
-#       sparse_chol =
-#         Matrix::sparseMatrix(
-#           i = sparse_chol_row_idx,
-#           j = sparse_chol_column_idx,
-#           x =
-#             compute_sparse_chol(
-#               range_beta = matrix(chain$range_beta[,,i_start + i_predict], nrow =dim(chain$range_beta)[1]),
-#               NNarray = NNarray, locs = locs,
-#               anisotropic = hierarchical_model$anisotropic,
-#               PP = PP_, use_PP = hierarchical_model$range_PP,
-#               range_X = X_range,
-#               compute_derivative = F,
-#               nu = hierarchical_model$nu,
-#               locs_idx = c(vecchia_approx$hctam_scol_1, vecchia_approx$n_obs+hctam_scol_1),
-#               num_threads = num_threads_per_chain
-#             )[[1]][NNarray_non_NA],
-#           triangular = T
-#         )
-#       res$log_range[,,i_predict] =
-#         (
-#           xPPMultRight(
-#             X = X_range,
-#             PP = PP_, use_PP = hierarchical_model$range_PP,
-#             locs_idx = c(vecchia_approx$hctam_scol_1, vecchia_approx$n_obs+hctam_scol_1),
-#             Y = matrix(chain$range_beta[,,i_start + i_predict], nrow =dim(chain$range_beta)[1])
-#           )[-seq(vecchia_approx$n_locs),,drop = F]
-#         )
-#       scale_field = variance_field(
-#         beta = chain$scale_beta[,,i_start + i_predict], PP = PP_, use_PP = hierarchical_model$scale_PP,
-#         locs_idx =  c(vecchia_approx$hctam_scol_1, vecchia_approx$n_obs+hctam_scol_1),
-#         X = X_scale
-#       )
-#       res$log_scale[,,i_predict] =
-#         (
-#           log(scale_field[-seq(vecchia_approx$n_locs)])
-#         )
-#
-#       # predicting latent field #######
-#       res$field[,,i_predict] =
-#         (
-#           sqrt(scale_field) *
-#             as.vector(Matrix::solve(
-#               sparse_chol,
-#               c(
-#                 as.vector(sparse_chol[1:vecchia_approx$n_locs, 1:vecchia_approx$n_locs] %*% (chain$field[,,i_start + i_predict]/sqrt(scale_field[1:vecchia_approx$n_locs]))),
-#                 rnorm(nrow(predicted_locs_unique))
-#               )
-#             ))
-#         )[-seq(vecchia_approx$n_locs)]
-#     }
-#     return(res)
-#   }
-#   # parallelization
-#   if(parallel){
-#     cl = parallel::makeCluster(n_cores, outfile = NULL)
-#     parallel::clusterExport(cl = cl, varlist = setdiff(ls(envir = environment()),c("cl", "mcmc_nngp_list")), envir = environment())
-#     if(!is.null(lib.loc)){
-#       parallel::clusterEvalQ(cl = cl, expr = library(GpGp, lib.loc =   lib.loc))
-#       parallel::clusterEvalQ(cl = cl, expr = library(GeoNonStat, lib.loc = lib.loc))
-#       parallel::clusterEvalQ(cl = cl, expr = library(expm, lib.loc =   lib.loc))
-#       parallel::clusterEvalQ(cl = cl, expr = library(Matrix, lib.loc =   lib.loc))
-#     }
-#     predicted_samples =
-#       parallel::parLapply(
-#                           cl,
-#                           X = mcmc_nngp_list$records,
-#                           fun = get_samples
-#       )
-#   }
-#   if(!parallel){
-#     predicted_samples =
-#       lapply(
-#         X = mcmc_nngp_list$records,
-#         FUN = get_samples
-#       )
-#   }
-#   summaries = list()
-#   predicted_samples_ = list()
-#   for(name in names(predicted_samples[[1]]))
-#   {
-#     predicted_samples_[[name]] = Reduce(f = function(x, y)abind::abind(x, y, along = 3), x = lapply(predicted_samples, function(y)y[[name]]))
-#   }
-#   summaries = parallel::parLapply(cl = cl, X = predicted_samples_, fun = get_array_summary)
-#   for(name in names(predicted_samples[[1]]))
-#   {
-#     predicted_samples_[[name]] = predicted_samples_[[name]][locs_match,,,drop=F]
-#     summaries[[name]] = summaries[[name]][,locs_match,,drop=F]
-#   }
-#   parallel::stopCluster(cl)
-#   return(list("predicted_locs_unique" = predicted_locs_unique,"predicted_samples" = predicted_samples_, "summaries" = summaries))
-# }
-#
-#
-# #' Predicts the fixed effects, whatever the locations
-# #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# #' @param X_pred New covariates
-# #' @param burn_in MCMC burn-in
-# #' @param  lib.loc Location of libraries if installed in manually specified folder
-# #'
-# #' @returns a list with predicted samples and summaries
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# predict_fixed_effects = function(mcmc_nngp_list, X_pred = NULL, burn_in = .5,  lib.loc = NULL)
-# {
-#   n_cores = min(parallel::detectCores()-1, length(mcmc_nngp_list$records))
-#   if(!is.null(X_pred)){if(ncol(X_pred)!=ncol(mcmc_nngp_list$data$covariates$X$arg))stop("The Number of provided covariates does not match")}
-#   # adding intercept to prediction regressors
-#   if(!is.null(X_pred))X_pred = cbind(rep(1, nrow(X_pred)), X_pred)
-#   if(is.null(X_pred))X_pred = matrix(1, 1, 1)
-#   colnames(X_pred)[1] = "(Intercept)"
-#   # converting to matrix
-#   X_pred  =as.matrix(X_pred)
-#   # burn in
-#   kept_iterations = seq(length(mcmc_nngp_list$iterations$thinning))[which(mcmc_nngp_list$iterations$thinning > mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in)]
-#   i_start = max(which(mcmc_nngp_list$iterations$thinning < mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in))
-#   n_samples = length(kept_iterations)
-#   cl = parallel::makeCluster(n_cores, outfile = NULL)
-#   hierarchical_model = mcmc_nngp_list$hierarchical_model
-#   vecchia_approx = mcmc_nngp_list$vecchia_approx
-#   parallel::clusterExport(cl = cl, varlist = setdiff(ls(envir = environment()),c("cl", "mcmc_nngp_list")), envir = environment())
-#
-#   if(!is.null(lib.loc)){
-#     parallel::clusterEvalQ(cl = cl, expr = library(GpGp, lib.loc =   lib.loc))
-#     parallel::clusterEvalQ(cl = cl, expr = library(GeoNonStat, lib.loc = lib.loc))
-#     parallel::clusterEvalQ(cl = cl, expr = library(expm, lib.loc =   lib.loc))
-#     parallel::clusterEvalQ(cl = cl, expr = library(Matrix, lib.loc =   lib.loc))
-#   }
-#   predicted_samples = parallel::parLapply(
-#     cl = cl,
-#     X = mcmc_nngp_list$records,
-#     fun = function(chain)
-#     {
-#       res = array(0, dim = c(nrow(X_pred), 1, n_samples))
-#       # looping over saved observations
-#       for(i_predict in seq(n_samples))
-#       {
-#         res[,,i_predict] = X_pred %*% chain$beta[,,i_start + i_predict]
-#       }
-#       return(res)
-#     })
-#   parallel::stopCluster(cl)
-#   summaries = list()
-#   predicted_samples_ = list()
-#   # library(abind())
-#   predicted_samples_ = do.call("abind", predicted_samples)
-#   summaries = get_array_summary(predicted_samples_)
-#   return(list("predicted_samples" = predicted_samples_, "summaries" = summaries))
-# }
-#
-#
-# #' Predicts the noise variance at unobserved locations
-# #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# #' @param predicted_locs A set of predicted locations, who can be the same as the locations in mcmc_nngp_list
-# #' @param X_noise_pred Covariates for the noise observed at predicted_locs
-# #' @param burn_in MCMC burn-in
-# #'
-# #' @returns a list with predicted samples, summaries and predicted locations TODO QUESTION : useless to output predicted_locs?
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# predict_noise = function(mcmc_nngp_list, X_noise_pred = NULL, burn_in = .5, predicted_locs = NULL)
-# {
-#   if (mcmc_nngp_list$hierarchical_model$noise_PP &
-#       is.null(predicted_locs))
-#     stop("no predicted locs were provided, yet there is a GP prior for the noise")
-#   if (!is.null(X_noise_pred)) {
-#     if (identical(X_noise_pred, "No covariates were provided")) {
-#       X_noise_pred = NULL
-#     }
-#   }
-#   if (!is.null(X_noise_pred))
-#     if(nrow(predicted_locs) != nrow(X_noise_pred))
-#       stop("X_noise_pred and predicted_locs should have the same Number of rows")
-#   if (is.null(X_noise_pred) &
-#       (
-#         !identical(
-#           mcmc_nngp_list$data$covariates$noise_X$arg,
-#           "No covariates were provided"
-#         )
-#       ))
-#     stop("No covariates were provided for prediction, while covariates were provided for fit")
-#   if (!is.null(X_noise_pred) &
-#       (
-#         identical(
-#           mcmc_nngp_list$data$covariates$noise_X$arg,
-#           "No covariates were provided"
-#         )
-#       ))
-#     stop("Covariates were provided for prediction, while no covariates were provided for fit")
-#   if (!is.null(X_noise_pred))
-#     if (ncol(X_noise_pred) != ncol(mcmc_nngp_list$data$covariates$noise_X$arg))
-#       stop("The Number of provided covariates does not match")
-#
-#   # adding intercept to prediction regressors
-#   if(!is.null(X_noise_pred)) X_noise_pred = cbind(rep(1, nrow(X_noise_pred)), X_noise_pred)
-#   if(is.null(X_noise_pred)) X_noise_pred = matrix(1, nrow(predicted_locs), 1)
-#   colnames(X_noise_pred) = colnames(mcmc_nngp_list$data$covariates$noise_X$X)
-#
-#   # GP if needed
-#   if(mcmc_nngp_list$hierarchical_model$noise_PP)
-#   {
-#     # Dealing with duplicated locations
-#     duplicated_idx = duplicated(predicted_locs)
-#     order_idx = GpGp::order_maxmin(predicted_locs[!duplicated_idx,])
-#     predicted_locs_unique = predicted_locs[!duplicated_idx,][order_idx,]
-#     # surjection from duplicated locs to unique locs
-#     locs_match = match(split(predicted_locs, row(predicted_locs)), split(predicted_locs_unique, row(predicted_locs_unique)))
-#     # injection from unique locs to duplicated locs
-#     hctam_scol_1 = sapply(split(seq(nrow(predicted_locs)), locs_match), function(x)x[1])
-#     # constructing NNarray of observed and predicted locations
-#     ### locs = rbind(mcmc_nngp_list$data$locs, predicted_locs_unique)
-#     ### NNarray = rbind(mcmc_nngp_list$vecchia_approx$NNarray, GpGp::find_ordered_nn(locs, m = ncol(mcmc_nngp_list$vecchia_approx$NNarray)-1)[-seq(mcmc_nngp_list$vecchia_approx$n_locs),])
-#     ### NNarray_non_NA = !is.na(NNarray)
-#     ### sparse_chol_row_idx = row(NNarray)[NNarray_non_NA]
-#     ### sparse_chol_column_idx = NNarray[NNarray_non_NA]
-#
-#     PP = mcmc_nngp_list$hierarchical_model$PP
-#     PP_ = mcmc_nngp_list$hierarchical_model$PP
-#     # appending predicted locations to NNarray
-#     NNarray_p = GpGp::find_ordered_nn(rbind(PP$knots, PP$unique_reordered_locs, predicted_locs_unique), m = ncol(PP_$NNarray)-1)
-#     NNarray_non_NA_p = !is.na(NNarray_p)
-#     sparse_chol_row_idx_p = row(NNarray_p)[NNarray_non_NA_p]
-#     sparse_chol_column_idx_p = NNarray_p[NNarray_non_NA_p]
-#     PP_$unique_reordered_locs = rbind(PP$unique_reordered_locs, predicted_locs_unique)
-#     PP_$sparse_chol =  Matrix::sparseMatrix(
-#       i = sparse_chol_row_idx_p,
-#       j = sparse_chol_column_idx_p,
-#       x = GpGp::vecchia_Linv(
-#         covparms = c(1, PP$matern_range, .0001),
-#         covfun_name = "matern15_isotropic",
-#         NNarray = NNarray_p,
-#         locs = rbind(PP_$knots, PP_$unique_reordered_locs))[NNarray_non_NA_p],
-#       triangular = T
-#     )
-#     PP_$idx = c(PP$idx, nrow(PP$unique_reordered_locs)+locs_match)
-#   }
-#   # burn in
-#   kept_iterations = seq(length(mcmc_nngp_list$iterations$thinning))[which(mcmc_nngp_list$iterations$thinning > mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in)]
-#   i_start = max(which(mcmc_nngp_list$iterations$thinning < mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in))
-#   # parallelization
-#   n_samples = length(kept_iterations)
-#   predicted_samples = lapply(
-#     X = mcmc_nngp_list$records,
-#     FUN =
-#       function(chain)
-#       {
-#         res = array(0, dim = c(nrow(X_noise_pred), 1, n_samples))
-#         # looping over saved observations
-#         for(i_predict in seq(n_samples))
-#         {
-#           sres[,,i_predict] = xPPMultRight(
-#             X = as.matrix(rbind(mcmc_nngp_list$data$covariates$noise_X$X, X_noise_pred)),
-#             PP = PP_,
-#             locs_idx = seq(nrow(rbind(mcmc_nngp_list$data$covariates$noise_X$X, X_noise_pred))),
-#             Y = chain$noise_beta[,,i_start + i_predict]
-#           )[-seq(mcmc_nngp_list$vecchia_approx$n_obs),]
-#         }
-#         return(res)
-#       })
-#   summaries = list()
-#   predicted_samples_ = list()
-#   predicted_samples_ = Reduce(f = function(x, y) abind::abind(x, y, along = 3), x = predicted_samples)
-#   summaries = get_array_summary(predicted_samples_)
-#   return(list("predicted_samples" = predicted_samples_, "summaries" = summaries, "predicted_locs" = predicted_locs))
-# }
-#
-#
-# #' Estimates the parameters from mcmc_nngp_list
-# #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# #' @param burn_in MCMC burn-in
-# #' @param get_samples return Samples of the latent field
-# #' @param lib.loc Location of libraries if installed in manually specified folder
-# #'
-# #' @returns a list with summaries and samples
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# estimate_parameters = function(mcmc_nngp_list, burn_in = .5, get_samples = F, lib.loc = NULL)
-# {
-#   # burn in
-#   kept_iterations = seq(length(mcmc_nngp_list$iterations$thinning))[which(mcmc_nngp_list$iterations$thinning > mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in)]
-#   i_start = max(which(mcmc_nngp_list$iterations$thinning < mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in))
-#   summaries = list()
-#   samples = list()
-#   n_cores = min(parallel::detectCores()-1, length(mcmc_nngp_list$records))
-#   cl = parallel::makeCluster(n_cores)
-#   parallel::clusterExport(cl, c("kept_iterations"), envir = environment())
-#   # matched latent field
-#   x = Reduce(f = function(x, y)abind::abind(x, y, along = 3), x = parallel::parLapply(cl, mcmc_nngp_list$records, function(y)array(y$field[,,kept_iterations], dim = c(dim(y$field)[1], 1 , length(kept_iterations)))))
-#   summaries$field_at_observed_locs = get_array_summary(x)[,mcmc_nngp_list$vecchia_approx$locs_match,,drop=F]
-#   if(get_samples)samples$field_at_observed_locs = x[mcmc_nngp_list$vecchia_approx$locs_match,,,drop=F]
-#   for(name in names(mcmc_nngp_list$records[[1]]))
-#   {
-#     parallel::clusterExport(cl, "name", envir = environment())
-#     x = Reduce(f = function(x, y)abind::abind(x, y, along = 3), x = parallel::parLapply(cl, mcmc_nngp_list$records, function(y)array(y[[name]][,,kept_iterations], dim = c(dim(y[[name]])[c(1, 2)], length(kept_iterations)))))
-#     if(get_samples)samples[[name]] = x
-#     summaries[[name]] = get_array_summary(x)
-#   }
-#   parallel::stopCluster(cl)
-#   list("summaries" = summaries, "samples" = samples)
-# }
-#
-#
-# #' Title
-# #'
-# #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# #' @param burn_in Numeric, between 0 and 1. MCMC burn in. Default to 0.5
-# #'
-# #' @returns a nummeric value (? TODO)
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# DIC = function(mcmc_nngp_list, burn_in = .5)
-# {
-#   kept_iterations = seq(length(mcmc_nngp_list$iterations$thinning))[which(mcmc_nngp_list$iterations$thinning > mcmc_nngp_list$iterations$checkpoints[nrow(mcmc_nngp_list$iterations$checkpoints), 1]* burn_in)]
-#   mean_field = rep(0, mcmc_nngp_list$vecchia_approx$n_locs)
-#   mean_noise = rep(0, mcmc_nngp_list$vecchia_approx$n_obs)
-#   mean_beta  = rep(0, ncol(mcmc_nngp_list$data$covariates$X$X))
-#   ll = c()
-#   for(i in kept_iterations)
-#   {
-#     for(j in seq(length(mcmc_nngp_list$states)))
-#     {
-#       noise = variance_field(
-#         beta = mcmc_nngp_list$records[[j]]$noise_beta[,,i],
-#         PP = mcmc_nngp_list$hierarchical_model$PP, use_PP = mcmc_nngp_list$hierarchical_model$noise_PP,
-#         X = mcmc_nngp_list$data$covariates$noise_X$X,
-#         locs_idx = NULL
-#         )
-#       field = mcmc_nngp_list$records[[j]]$field[,,i]
-#       beta = mcmc_nngp_list$records[[j]]$beta[,,i]
-#       ll = c(ll,
-#              sum(dnorm(mcmc_nngp_list$data$observed_field - field[mcmc_nngp_list$vecchia_approx$locs_match]-mcmc_nngp_list$data$covariates$X$X%*%beta, 0, sqrt(noise), log = T))
-#              )
-#       mean_field = mean_field + field
-#       mean_noise = mean_noise + noise
-#       mean_beta  = mean_beta  + beta
-#     }
-#   }
-#   mean_field = mean_field / (length(kept_iterations)*length(mcmc_nngp_list$states))
-#   mean_noise = mean_noise / (length(kept_iterations)*length(mcmc_nngp_list$states))
-#   mean_beta  = mean_beta  / (length(kept_iterations)*length(mcmc_nngp_list$states))
-#   ll_ = sum(dnorm(mcmc_nngp_list$data$observed_field - mean_field[mcmc_nngp_list$vecchia_approx$locs_match]-mcmc_nngp_list$data$covariates$X$X%*%mean_beta, 0, sqrt(mean_noise), log = T))
-#   -2 * (2 * mean(ll) - ll_)
-#   return(ll_)
-# }
-#
-#
-# #' Log-density of observations with respect to the model.
-# #' Gives a training score when the observations are used in the model.
-# #' Gives a validation score when the observations are not used in the model.
-# # @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# # @param burn_in MCMC burn-in
-# #' @param observed_field TODO ??
-# #' @param latent_field_samples Samples of the latent field, either given by predict_latent_field or estimate_parameters
-# #' @param log_noise_samples Samples of the log noise variance, given by predict_noise
-# #' @param fixed_effects_samples Samples of the fixed effects, given by predict_fixed_effects
-# #'
-# #' @returns a list with per observation score and total score.
-# #' @export
-# #'
-# #' @examples
-# #' \dontrun{TODO}
-# log_score_Gaussian = function(observed_field, latent_field_samples, log_noise_samples, fixed_effects_samples)
-# {
-#   nsamples =  dim(latent_field_samples)[3]
-#   samples = dnorm(
-#     observed_field,
-#     latent_field_samples + fixed_effects_samples,
-#     exp(.5 * log_noise_samples)
-#   )
-#   log_score_per_obs = log(apply(samples, 1, mean))
-#   log_score_total = sum(log_score_per_obs)
-#   list(
-#     "per_obs" =   log_score_per_obs,
-#     "total" = log_score_total
-#   )
-# }
-#
-# ### #' Log-density of observations with respect to the model.
-# ### #' Gives a training score when the observations are used in the model.
-# ### #' Gives a validation score when the observations are not used in the model.
-# ### #' @param mcmc_nngp_list A mcmc_nngp_list object generated using mcmc_nngp_initialize and ran using mcmc_nngp_run
-# ### #' @param burn_in MCMC burn-in
-# ### #' @param latent_field_samples Samples of the latent field, either given by predict_latent_field or estimate_parameters
-# ### #' @param log_noise_samples Samples of the log noise variance, given by predict_noise
-# ### #' @param fixed_effects_samples Samples of the fixed effects, given by predict_fixed_effects
-# ### #' @export
-# ### scoring = function(observed_field, latent_field_samples, log_noise_samples, fixed_effects_samples)
-# ### {
-# ###   nsamples =  dim(latent_field_samples)[3]
-# ###
-# ###   response_pred = array(0, c(dim(latent_field_samples), ceiling(1000 / dim(latent_field_samples)[3])))
-# ###   for(iii in seq(dim(response_pred)[4])){
-# ###     response_pred[,,,iii] = latent_field_samples + fixed_effects_samples +  rnorm(length(latent_field_samples)) * exp(.5*log_noise_samples)
-# ###   }
-# ###
-# ###   cl = parallel::makeCluster(parallel::detectCores())
-# ###   densities = parallel::parApply(cl, response_pred, 1, function(x)approxfun(density(x)))
-# ###   densities_eval = log(mapply(function(z, dens)dens(z), z = observed_field, dens = densities))
-# ###   remove(densities)
-# ###
-# ###   list(
-# ###   "per_obs" =   apply(samples, 1, mean),
-# ###   "total" =
-# ###     sum(
-# ###       samples
-# ###     )/nsamples
-# ###   )
-# ### }
+#' Predict a 'GeoNonStat' object on new locations
+#'
+#' @param object an object of class \code{GeoNonStat}
+#' @param new_data_lists a list of new data, usually the output of the 
+#' `splitData()` function. The list should have 
+#' a 'observed_locs' entry, a data.frame (or 2 column matrix) of new locations,
+#' and a `data_list` list entry containing
+#' a 'X' entry, for new covariates
+#' a 'noise_X' entry (optional) for new X noise parameters
+#' a 'range_X' entry (optional) for new X range parameters
+#' @param burn_in numeric, value, between 0 and 1. Gives the proportion of
+#' first records that should be removed. Default to 0.1
+#' @param num_threads number of threads. Integer.
+#' @param ... additional arguments (unused)
+#' @seealso Other useful functions for model validation: \code{\link{splitData}},
+#' \code{\link{plotSplit}}
+#' @export
+#' @method predict GeoNonStat
+#' @examples
+#' # Recreating new data with less observations but same structure as example data
+#' locs <- cbind(rnorm(200), rnorm(200))
+#' X <- data.frame(matrix(rnorm(200*3), ncol=3))
+#' colnames(X) <- paste0("V", 1:3)
+#' testdata <- list("observed_locs" = locs, data_list=list("X" = X, noise_X=X))  
+#' testpredictions <- predict(processedGnsDemo, list("test" = testdata))
+predict.GeoNonStat <-  function(
+    object, 
+    new_data_lists,
+    burn_in = 0.3,
+    num_threads = 5,
+    ...
+) {
+  #########
+  # Setup #
+  #########
+  if (mcmcCount(object) <= 0) {
+    objname <- deparse(substitute(object))
+    stop(paste0("MCMC doesn't seem to have run on '",
+                objname,
+                "',\ntry again after a call to ",
+                "'GeoNonStatMcmc' or 'automaticMcmc' function"))
+  }
+  aniso <- isTRUE(object$hierarchical_model$anisotropic)
+  # checking 
+  if(!is.list(new_data_lists))stop("new_data_lists must be a list.")
+  if(any(!sapply(new_data_lists, is.list)))stop("Each element of new_data_lists must be a list.")
+  if(any(sapply(new_data_lists, function(x)is.null(x$observed_locs))))stop("Each element of new_data_lists must contain a matrix named `observed_locs`.")
+  if(any(sapply(new_data_lists, function(x)is.null(x$data_list))))stop("Each element of new_data_lists must contain a list named `data_list`.")
+  # putting NAs if no observed field and checking
+  cat("Checking data lists... ")
+  for (i in seq_along(new_data_lists)) {
+    if (is.null(new_data_lists[[i]]$data_list$observed_field)) {
+      new_data_lists[[i]]$data_list$observed_field <- rep(NA_real_, nrow(new_data_lists[[i]]$observed_locs))
+    }
+    checkDataList(data_list = new_data_lists[[i]]$data_list, observed_locs = new_data_lists[[i]]$observed_locs)
+    compareDataList(
+      new_data_list = new_data_lists[[i]]$data_list, object = object, 
+      new_data_list_name = names(new_data_lists)[[i]])
+    cat(names(new_data_lists)[i], " (", i, "/", length(new_data_lists), ") OK. ", sep = "")
+  }
+  new_data_lists <- lapply(new_data_lists, function(x)c(x$data_list, "observed_locs" = list(x$observed_locs)))
+  # merging data lists + matching of duplicated locations #
+  data_list_idx <- rep(seq_along(new_data_lists), sapply(new_data_lists, function(x) nrow(x$observed_locs)))
+  data_list_pred <- rbind_by_name(new_data_lists)
+  n_all <- length(data_list_idx)
+  pred_locs <- as.matrix(data_list_pred$observed_locs)
+  locs_key <- do.call(paste, c(
+    lapply(seq_len(ncol(pred_locs)), function(j) sprintf("%.17g", pred_locs[, j])),
+    sep = "|"))
+  first_occurrence <- !duplicated(locs_key)
+  unique_pred_locs <- pred_locs[first_occurrence, , drop = FALSE]
+  pred_locs_match <- match(locs_key, locs_key[first_occurrence])
+  # fetching relevant MCMC samples #
+  records <- aggregateRecords(
+    object$records,
+    keep = c("all"),
+    keep_separate_chains = FALSE,
+    burn_in = burn_in)
+  n_mcmc_iters <- nrow(records$field)
+  # computing log-range at training locations, computed once for all chunks
+  n_range_params <- 1 + 2 * aniso
+  n_train <- object$vecchia_approx$n_locs
+  log_range_train_all <- array(0, dim = c(n_train, n_range_params, n_mcmc_iters))
+  for (mcmc_iter in seq_len(n_mcmc_iters)) {
+    log_range_train_all[, , mcmc_iter] <- computeLogRange(
+      range_beta = getRangeBeta(mcmc_iter, aniso = aniso, records = records),
+      range_X = object$covariates$range_X,
+      PP = object$hierarchical_model$range$PP,
+      vecchia_approx = object$vecchia_approx
+    )[]
+  }
+  # instantiating result #
+  empty_summary <- matrix(NA_real_, n_all, 5)
+  colnames(empty_summary) <- c("mean", "sd", "q 2.5%", "median", "q 97.5%")
+  predicted_stuff_names <-
+    c("field", "noise_log_var", "fixed", "field_and_fixed", "range", "observed_field")
+  if (aniso) predicted_stuff_names <- c(predicted_stuff_names, "aniso1", "aniso2")
+  summaries <- lapply(predicted_stuff_names, function(x) empty_summary)
+  names(summaries) <- predicted_stuff_names
+  scores <- matrix(NA_real_, n_all, 4)
+  colnames(scores) <- c("95% coverage", "CRPS", "predictive density", "squared error")
+  
+  #######################################################
+  # Predicting on chunks of non duplicated locations ####
+  #######################################################
+  chunk_size <- 2000
+  n_unique <- nrow(unique_pred_locs)
+  chunks <- split(seq_len(n_unique), ceiling(seq_len(n_unique) / chunk_size))
+  for (chunk in chunks) {
+    ###############
+    # Chunk setup # 
+    ###############
+    # matching potentially duplicated locations to unique location
+    which_obs_in_chunk_idx <- which(pred_locs_match %in% chunk)
+    # extending Vecchia approx and PP at chunk of observed locations
+    m <- nrow(object$vecchia_approx$NNarray) - 1
+    vecchia_approx_chunk <- createVecchia(
+      pred_locs[which_obs_in_chunk_idx, , drop = FALSE], 
+      m = m)
+    range_PP_chunk <- PPPredict(vecchia_approx_chunk = vecchia_approx_chunk, PP = object$hierarchical_model$range$PP)
+    noise_PP_chunk <- PPPredict(vecchia_approx_chunk = vecchia_approx_chunk, PP = object$hierarchical_model$noise$PP)
+    NNarray <- t(FNN::knnx.index(
+      data  = object$vecchia_approx$locs,
+      query = vecchia_approx_chunk$locs, k = m))
+    vecchia_chunk <- matrix(0, length(chunk), m + 1)
+    vecchia_chunk_expanded <- Matrix::sparseMatrix(
+      i = c(t(col(NNarray))), j = c(t((NNarray))),
+      x = c(vecchia_chunk[, -1]), repr = "T",
+      dims = c(length(chunk), object$vecchia_approx$n_locs)
+    )
+    # Processing covariates at chunk of observed locations
+    range_X_chunk <- processCovariates(
+      X = data_list_pred$range_X[which_obs_in_chunk_idx, , drop = FALSE], vecchia_approx = vecchia_approx_chunk,
+      PP = range_PP_chunk, one_obs_per_locs = T)
+    noise_X_chunk <- processCovariates(
+      X = data_list_pred$noise_X[which_obs_in_chunk_idx, , drop = FALSE], vecchia_approx = vecchia_approx_chunk,
+      PP = noise_PP_chunk, one_obs_per_locs = F)
+    X_chunk <- processCovariates(
+      X = data_list_pred$X[which_obs_in_chunk_idx, , drop = FALSE], vecchia_approx = vecchia_approx_chunk,
+      one_obs_per_locs = F)
+    # allocating MCMC samples at chunk of observed locations
+    chunk_samples <- lapply(predicted_stuff_names, function(x) matrix(0, n_mcmc_iters, length(which_obs_in_chunk_idx)))
+    names(chunk_samples) <- predicted_stuff_names
+    # Initializing log-range arrays for prediction
+    log_range_chunk <- matrix(0, length(chunk), n_range_params)
+    #####################################
+    # Getting MCMC samples on the chunk #
+    #####################################
+    chunk_samples$fixed[] <- (records$beta) %*% t(X_chunk$X)
+    for (mcmc_iter in seq_len(n_mcmc_iters)) {
+      # predicting noise log variance
+      chunk_samples$noise_log_var[mcmc_iter, ] <- log(noiseVar(
+        X = noise_X_chunk$X, PP = noise_PP_chunk,
+        noise_beta = records$noise_beta[mcmc_iter, ], vecchia_approx = vecchia_approx_chunk))
+      # log-range at prediction locations (raw basis, same as training)
+      log_range_chunk[] <- computeLogRange(
+        range_beta = getRangeBeta(mcmc_iter, records = records, aniso = aniso),
+        range_X = range_X_chunk, PP = range_PP_chunk,
+        vecchia_approx = vecchia_approx_chunk
+      )[]
+      # Vecchia approximation
+      vecchia_predict(
+        log_range = t(matrix(log_range_train_all[, , mcmc_iter], n_train, n_range_params)),
+        predicted_log_range = t(log_range_chunk),
+        predicted_locs = t(vecchia_approx_chunk$locs),
+        locs = object$vecchia_approx$t_locs,
+        NNarray = NNarray, num_threads = num_threads,
+        result = vecchia_chunk,
+        smoothness = object$hierarchical_model$matern_smoothness)
+      vecchia_chunk_expanded@x <- c(vecchia_chunk[, -1])
+      # predicting latent field at new locations
+      chunk_samples$field[mcmc_iter, ] <- (
+        as.vector(
+          - (vecchia_chunk_expanded) %*% records$field[mcmc_iter, ] +
+            rnorm(vecchia_approx_chunk$n_locs) * exp(records$field_log_var[mcmc_iter]/2)
+        ) / (vecchia_chunk[, 1])
+      )[vecchia_approx_chunk$locs_match]
+      # samples of log-range with reparametrization
+      log_range_out <- log_range_chunk %*% solveRangeReparamMat(aniso)
+        chunk_samples$range[mcmc_iter, ] <- log_range_out[vecchia_approx_chunk$locs_match, 1]
+      if (aniso) {
+        chunk_samples$aniso1[mcmc_iter, ] <- log_range_out[vecchia_approx_chunk$locs_match, 2]
+        chunk_samples$aniso2[mcmc_iter, ] <- log_range_out[vecchia_approx_chunk$locs_match, 3]
+      }
+    }
+    # combining field and fixed samples 
+    chunk_samples$field_and_fixed[] <-
+      chunk_samples$fixed[] + chunk_samples$field[]
+    # combining field, fixed samples, and noise to retrieve the response 
+    chunk_samples$observed_field[] <-
+      chunk_samples$field_and_fixed[]  + exp(.5*chunk_samples$noise_log_var) * 
+      rnorm(length(chunk_samples$noise_log_var))
+    
+    #############################################
+    # Getting summaries and scores on the chunk #
+    #############################################
+    # summaries 
+    for (name in predicted_stuff_names) {
+      summaries[[name]][which_obs_in_chunk_idx, ] <- summarizeRecords(chunk_samples[[name]])
+    }
+    # computing the scores
+    scores[which_obs_in_chunk_idx, ] <- allScores(
+      true_y = data_list_pred$observed_field[which_obs_in_chunk_idx],
+      sd_samples   = t(exp(.5 * chunk_samples$noise_log_var)),
+      mean_samples = t(chunk_samples$field_and_fixed)
+    )$scores_per_obs
+  }
+  ################################################################
+  # Dispatching predictions and scores across initial data lists #
+  ################################################################
+  res <- list()
+  for (i in seq_along(new_data_lists)) {
+    idx_i <- which(data_list_idx == i)
+    res[[i]] <- list()
+    res[[i]]$summaries <- lapply(summaries, function(summa) summa[idx_i, , drop = FALSE])
+    res[[i]]$scores <- list()
+    res[[i]]$scores$per_obs <- scores[idx_i, , drop = FALSE]
+    res[[i]]$scores$aggregated <- signif(apply(res[[i]]$scores$per_obs, 2, mean, na.rm = TRUE), digits = 2)
+    res[[i]]$observed_locs <- new_data_lists[[i]]$observed_locs
+  }
+  names(res) <- names(new_data_lists)
+  return(res)
+}
+
+
+compareDataList <- function(new_data_list, object, new_data_list_name){
+  if(!identical(colnames(new_data_list$X), colnames(object$covariates$X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in X between prediction and train data")
+  )
+  if(!identical(colnames(new_data_list$noise_X), colnames(object$covariates$noise_X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in noise_X between prediction and train data")
+  )
+  if(!identical(colnames(new_data_list$range_X), colnames(object$covariates$range_X$arg)))stop(
+    paste(new_data_list_name, ": non matching column names in range_X between prediction and train data")
+  )
+}

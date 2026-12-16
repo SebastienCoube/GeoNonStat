@@ -17,6 +17,7 @@ plotKnotsPP(x, mar_var_loss = NULL, show_knots = TRUE)
 Plot the knots and the spatial locations of a PP
 }
 \examples{
+set.seed(42)
 observed_locs <- cbind(runif(1000), runif(1000))
 observed_locs <- observed_locs[ceiling(nrow(observed_locs) * runif(3000)), ]
 vecchia_approx <- createVecchia(observed_locs)

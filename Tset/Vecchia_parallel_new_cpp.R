@@ -20,7 +20,7 @@ log_range = matrix(0, n, 1)
 log_range[,1] = -8 + 3*locs[,1]
 vecchia_(
   log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, 
-  compute_derivative = T, smoothness = 1.5, tatato)
+  compute_derivative = T, smoothness = 1.5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
 # nominally anisotropic, with smoothness = 1.5
@@ -28,7 +28,7 @@ set.seed(1)
 log_range = cbind(log_range[,1], log_range[,1], 0)
 tatato = array(0, dim = c(ncol(NNarray), n, 1 + 3*ncol(NNarray)))
 vecchia_(
-  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, compute_derivative = T, smoothness = 1.5, tatato)
+  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, compute_derivative = T, smoothness = 1.5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
 # actually anisotropic, with smoothness = 1.5
@@ -36,7 +36,8 @@ set.seed(1)
 log_range[,2] = -10 + 3*locs[,2]
 log_range[,3] = locs[,2] - 2*locs[,1]
 vecchia_(
-  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = 1.5, tatato)
+  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, 
+  compute_derivative = T, smoothness = 1.5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
 #isotropic, with smoothness = 0.5
@@ -45,23 +46,26 @@ tatato = array(0, dim = c(ncol(NNarray), n, 1 + ncol(NNarray)))
 log_range = matrix(0, n, 1)
 log_range[,1] = -8 + 3*locs[,1]
 vecchia_(
-  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, compute_derivative = T, smoothness = .5, tatato)
+  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, 
+  compute_derivative = T, smoothness = .5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
-# nominally anisotropic, with smoothness = 1.5
+# nominally anisotropic, with smoothness = .5
 set.seed(1)
 log_range = cbind(log_range[,1], log_range[,1], 0)
 tatato = array(0, dim = c(ncol(NNarray), n, 1 + 3*ncol(NNarray)))
 vecchia_(
-  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8, compute_derivative = T, smoothness = .5, tatato)
+  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 8,
+  compute_derivative = T, smoothness = .5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
-# actually anisotropic, with smoothness = 1.5
+# actually anisotropic, with smoothness = 0.5
 set.seed(1)
 log_range[,2] = -10 + 3*locs[,2]
 log_range[,3] = locs[,2] - 2*locs[,1]
 vecchia_(
-  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = .5, tatato)
+  log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, 
+  compute_derivative = T, smoothness = .5, result = tatato)
 GeoNonStat::plotPointillistPainting(pch = ".", cex = 2,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
 
 
@@ -91,7 +95,7 @@ tatato_ = array(0, dim = c(ncol(NNarray), n, 1 + 3*ncol(NNarray)))
 for(sm in smoothness){
   # computing vecchia_ 
   vecchia_(
-    log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = sm, tatato)
+    log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = sm, result = tatato)
   # computing new vecchia_ approx with a new range parameter
   range_row_idx = 30
   range_col_idx = 2
@@ -100,7 +104,8 @@ for(sm in smoothness){
     log_range_ = log_range 
     log_range_[range_row_idx, range_col_idx] = log_range_[range_row_idx, range_col_idx] + .001
     vecchia_(
-      log_range = t(log_range_), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = sm, tatato_)
+      log_range = t(log_range_), locs = t(locs), NNarray = t(NNarray), 
+      num_threads = 1, compute_derivative = T, smoothness = sm, result = tatato_)
     
     # testing impact when impacted range is child in the DAG
     plot(
@@ -279,6 +284,7 @@ for(range_col_idx in seq(3)){
 
 ########################
 # speed test
+########################
 
 
 
@@ -287,7 +293,7 @@ for(range_col_idx in seq(3)){
 Rcpp::sourceCpp("src/vecchia_.cpp")
 
 # spatial locations 
-n = 50000
+n = 100000
 locs = cbind(runif(n), runif(n))
 # range parameters 
 log_range = matrix(0, n, 3)
@@ -303,48 +309,125 @@ tatato = array(0, dim = c(ncol(NNarray), n,  1 + 3*ncol(NNarray)))
 
 
 
-timediff1 = mean(sapply(seq(50), function(x){
+timediff1 = mean(sapply(seq(20), function(x){
   t1 = Sys.time()
 vecchia_(
   log_range = t(log_range), locs = t(locs), 
   NNarray = t(NNarray), num_threads = 1, compute_derivative = T, 
-  smoothness = 1.5, tatato)
+  smoothness = 1.5, 1,tatato)
   Sys.time()-t1
 }))
 
-timediff5 = mean(sapply(seq(50), function(x){
+timediff5 = mean(sapply(seq(20), function(x){
   t1 = Sys.time()
 vecchia_(
   log_range = t(log_range), locs = t(locs), 
   NNarray = t(NNarray), num_threads = 5, compute_derivative = T, 
-  smoothness = 1.5, tatato)
+  smoothness = 1.5, 1, tatato)
   Sys.time()-t1
 }))
 
-timediff8 = mean(sapply(seq(50), function(x){
+timediff8 = mean(sapply(seq(20), function(x){
   t1 = Sys.time()
 vecchia_(
   log_range = t(log_range), locs = t(locs), 
   NNarray = t(NNarray), num_threads = 8, compute_derivative = T, 
-  smoothness = 1.5, tatato)
+  smoothness = 1.5, 1, tatato)
   Sys.time()-t1
 }))
 
-timediff10 = mean(sapply(seq(50), function(x){
+timediff10 = mean(sapply(seq(20), function(x){
   t1 = Sys.time()
 vecchia_(
   log_range = t(log_range), locs = t(locs), 
   NNarray = t(NNarray), num_threads = 10, compute_derivative = T, 
-  smoothness = 1.5, tatato)
+  smoothness = 1.5, 1, tatato)
   Sys.time()-t1
 }))
 
-timediff20 = mean(sapply(seq(50), function(x){
-  t1 = Sys.time()
-vecchia_(
-  log_range = t(log_range), locs = t(locs), 
-  NNarray = t(NNarray), num_threads = 20, compute_derivative = T, 
-  smoothness = 1.5, tatato)
-  Sys.time()-t1
-}))
+plot(c(1,5,8,10), c(timediff1, timediff5, timediff8, timediff10), ylim = c(0, timediff1))
+
+
+
+
+
+
+
+
+
+
+########################################################################
+# Checking derivatives with high range
+########################################################################
+
+Rcpp::sourceCpp("src/vecchia_.cpp")
+set.seed(2)
+# spatial locations 
+n = 30000
+locs = cbind(runif(n), runif(n))
+# range parameters 
+log_range = matrix(0, n, 1)
+log_range[,1] = 4 + 3*locs[,1]
+
+# vecchia_ approx 
+NNarray = GpGp::find_ordered_nn(locs, 10)
+NNarray[is.na(NNarray)] = 0
+smoothness = c(0.5, 1.5)
+
+tatato = array(0, dim = c(ncol(NNarray), n,  1 + 1*ncol(NNarray)))
+tatato_ = array(0, dim = c(ncol(NNarray), n, 1 + 1*ncol(NNarray)))
+
+for(sm in smoothness){
+  # computing vecchia_ 
+  vecchia_(
+    log_range = t(log_range), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = sm, result = tatato)
+  GeoNonStat::plotPointillistPainting(pch = 16, cex = .8,locs, GpGp::fast_Gp_sim_Linv (t(tatato[,,1]), NNarray))
+  
+  
+  # computing new vecchia_ approx with a new range parameter
+  range_row_idx = 15000
+  range_col_idx = 1
+  
+  # computing new vecchia_ approx and derivatrives
+  log_range_ = log_range 
+  log_range_[range_row_idx, range_col_idx] = log_range_[range_row_idx, range_col_idx] + .00001
+  vecchia_(log_range = t(log_range_), locs = t(locs), NNarray = t(NNarray), num_threads = 1, compute_derivative = T, smoothness = sm, result = tatato_)
+  
+  # testing impact when impacted range is child in the DAG
+  plot(
+    (tatato_[,range_row_idx,1] - tatato[,range_row_idx, 1])*100000, 
+    tatato[,range_row_idx, 2 + 11 * (range_col_idx-1)], 
+    xlab = "derivative using finite diff", ylab = "derivative computed using formula", 
+    main = paste("test for the derivative of ", range_row_idx, 
+                 "-th vecchia_ approx \n when its range is moved at column", range_col_idx, "\n smoothness = ", sm)
+  )
+  abline (a=0, b=1)
+  
+  
+  # testing impact when impacted range is parent in the DAG
+  
+  idx_impacted_child = row(NNarray)[which(NNarray == range_row_idx)[6]]
+  any(NNarray[idx_impacted_child,] == range_row_idx) # testing that the chosen index is present among parents of the impacted child
+  idx_among_parents_of_impacted_child = col(NNarray)[which(NNarray == range_row_idx)[6]]-1
+  (NNarray[idx_impacted_child,idx_among_parents_of_impacted_child + 1] == range_row_idx)# testing that the chosen index is at the right place among parents of the impacted child
+  
+  
+  plot(
+    (tatato_[,idx_impacted_child,1]-tatato[,idx_impacted_child,1])*100000,
+    tatato[,idx_impacted_child, 2 + 11 * (range_col_idx-1) + idx_among_parents_of_impacted_child],
+    xlab = "derivative using finite diff", ylab = "derivative computed using formula", 
+    main = paste("test for the derivative of ", idx_impacted_child, 
+                 "-th vecchia_ approx \n when the range of its", idx_among_parents_of_impacted_child, 
+                 "-th parent is moved \n smoothness = ", sm )
+  )
+  abline(a = 0, b=1)
+}
+
+
+
+
+
+
+
+
 

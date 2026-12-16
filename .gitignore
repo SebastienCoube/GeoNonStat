@@ -6,3 +6,7 @@ deps_*.png
 src/*.o
 src/*.so
 *.png
+!vignettes/*.png
+!Architecture.png
+.positai
+Rplots.pdf

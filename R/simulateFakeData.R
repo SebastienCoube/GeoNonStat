@@ -1,4 +1,5 @@
-#' Ingredients needed to simulate observations from GeoNonStat model
+#' Ingredients needed to simulate observations from a GeoNonStat model:
+#' explanatory variables, spatial process, and noise process.
 #'
 #' @param vecchia_approx an object created by `vecchia_approx()`
 #' @param X a data.frame of covariates explaining the interest variable
@@ -11,7 +12,9 @@
 #' log-noise parameters, or NULL in which case the model is stationary
 #' @param range_X a data.frame of covariates explaining the Gaussian process
 #' range through fixed linear effects
-#' @param range_PP TODO
+#' @param range_PP an object of class `PP` used to model spatial variations of
+#' the range of the latent field, or NULL.
+#' The Intercept is automatically added even if X_range is NULL.
 #' @param anisotropic logical, default to FALSE. Is the covariance anisotropic ?
 #'
 #' @returns a list
@@ -31,8 +34,8 @@
 #'   V4 = rnorm(nrow(observed_locs))
 #' )
 #'
-#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 #'
 #' gns_simulator <- createGnsSimulator(
 #'   vecchia_approx = vecchia_approx,
@@ -84,16 +87,16 @@ createGnsSimulator <- function(vecchia_approx,
 }
 
 
-#' @title From a GeoNonStatSimulator object, creates regression coefficients at the right format
+#' @title From a GeoNonStatSimulator object, creates parameters at the right format
 #'
 #' @param gns_simulator an object created by `createGnsSimulator()`
-#' @param range_intercept TODO
-#' @param range_PP_log_var TODO
-#' @param noise_intercept TODO
-#' @param noise_PP_log_var TODO
-#' @param field_log_var TODO
+#' @param range_intercept numeric value, for the intercept of range. Default to NULL (set to 0)
+#' @param range_PP_log_var log var for PP range. Default to NULL (0). Numeric value of 
+#' length `1 + gns_simulator$anisotropic`. 
+#' @param noise_intercept numeric value, for the intercept of noise. Default to NULL (set to 0)
+#' @param noise_PP_log_var numeric value, for the log variance of noise PP. Default to NULL (set to -6)
+#' @param field_log_var numeric value, log variance of the field. Default to NULL (set to 0)
 #' @param verbose logical, default to TRUE. Active verbose mode ?
-#' @param seed integer value, seed used for reproducibility purposes. Default to 1
 #'
 #' @returns a list
 #' @export
@@ -114,8 +117,8 @@ createGnsSimulator <- function(vecchia_approx,
 #'
 #' # X_range = as.data.frame(observed_locs)
 #'
-#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 #'
 #'
 #' # full monty
@@ -133,9 +136,7 @@ createGnsSimulatorParameters <- function(gns_simulator,
                                          noise_intercept = NULL,
                                          noise_PP_log_var = NULL,
                                          field_log_var = NULL,
-                                         verbose = TRUE,
-                                         seed = 1) {
-  set.seed(seed)
+                                         verbose = TRUE) {
   covs <- gns_simulator$covariates
   res <- list(
     "X_coeff" = matrix(
@@ -330,16 +331,16 @@ createGnsSimulatorParameters <- function(gns_simulator,
 }
 
 
-#' @title simulates fake data
+#' @title Simulates fake data
 #' @description From a GeoNonStatSimulator object and
-#' regression coefficients at the right format,
+#' parameters at the right format,
 #' simulates fake data
 #'
 #' @param gns_simulator  an object created by `createGnsSimulator()`
 #' @param gns_params an object created by `createGnsSimulatorParameters()`
 #' @param num_threads integer, number of treads to use. Default to 1.
 #'
-#' @returns a list
+#' @returns A list containing the simulated data
 #' @export
 #'
 #' @examples
@@ -356,8 +357,8 @@ createGnsSimulatorParameters <- function(gns_simulator,
 #'   V4 = rnorm(nrow(observed_locs))
 #' )
 #'
-#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+#' PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+#' PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 #'
 #' # full monty
 #' gns_simulator <- createGnsSimulator(
@@ -377,6 +378,15 @@ simulateGnsData <- function(gns_simulator,
       gns_params$range_X_coeff,
       gns_params$range_PP_coeff
     ),
+    vecchia_approx = gns_simulator$vecchia_approx,
+    range_X = gns_simulator$covariates$range_X,
+    PP = gns_simulator$range_PP
+  )
+  log_range_field_interpretable <- computeLogRange(
+    range_beta = rbind(
+      gns_params$range_X_coeff,
+      gns_params$range_PP_coeff
+    ), reparametrize = F,
     vecchia_approx = gns_simulator$vecchia_approx,
     range_X = gns_simulator$covariates$range_X,
     PP = gns_simulator$range_PP
@@ -424,13 +434,27 @@ simulateGnsData <- function(gns_simulator,
     noise +
     fixed_effects
 
-  res <- list(
-    "log_range_field" = log_range_field,
+  res <- list()
+  res$hidden_fields <- list(
+    "log_range_field" = log_range_field_interpretable[gns_simulator$vecchia_approx$locs_match,],
+    "log_range_field_for_vecchia" = log_range_field,
     "log_noise_var_field" = log_noise_field,
-    "sparse_chol" = sparse_chol,
     "noise" = noise,
     "fixed_effects" = fixed_effects,
-    "latent_field" = latent_field,
-    "observed_field" = observed_field
+    "latent_field" = latent_field
   )
+  res <- c(res, gns_simulator)
+  res$true_parameters <- gns_params
+  res$true_PP_ranges <- c(
+    "noise_PP" = gns_simulator$noise_PP$matern_range,
+    "range_PP" = gns_simulator$range_PP$matern_range
+  )
+  res$observed <- list(
+    locs = gns_simulator$vecchia_approx$observed_locs,
+    observed_field = observed_field,
+    X = gns_simulator$covariates$X$arg,
+    noise_X = gns_simulator$covariates$noise_X$arg,
+    range_X = gns_simulator$covariates$range_X$arg
+  )
+  return(res)
 }

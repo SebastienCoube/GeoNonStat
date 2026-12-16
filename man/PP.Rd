@@ -5,19 +5,20 @@
 \alias{PP}
 \alias{summary.PP}
 \alias{plot.PP}
-\title{Create a Predictive Process (PP) object}
+\title{Create a Predictive Process (PP)}
 \usage{
 createPP(
   vecchia_approx,
   matern_range = NULL,
   knots = NULL,
-  seed = 1234,
-  plot = TRUE
+  reorder_knots = TRUE,
+  plot = TRUE,
+  verbose = TRUE
 )
 
 \method{summary}{PP}(object, ...)
 
-\method{plot}{PP}(x, ..., mar_var_loss = TRUE, separate = FALSE)
+\method{plot}{PP}(x, ..., mar_var_loss = TRUE, samples = TRUE, separate = FALSE)
 }
 \arguments{
 \item{vecchia_approx}{an object created by `vecchia_approx()`}
@@ -30,9 +31,12 @@ If `NULL`, a default value is inferred from spatial locations.}
 * a positive integer (number of knots, determined via k-means), or
 * `NULL` (default) - in which case a default number and placement of knots is used.}
 
-\item{seed}{integer value, seed used for reproducibility purposes. Default to 1}
+\item{reorder_knots}{logical, default to FALSE. Should knots be reordered ?
+If so, the knots will be reordered using `GpGp::order_maxmin`}
 
-\item{plot}{Logical, whether to produce diagnostic plots (default `TRUE`).}
+\item{plot}{logical, whether to produce diagnostic plots (default `TRUE`).}
+
+\item{verbose}{logical, default to TRUE. print the diagnostic of var loss ?}
 
 \item{object}{an object of class \code{PP}}
 
@@ -42,6 +46,8 @@ If `NULL`, a default value is inferred from spatial locations.}
 
 \item{mar_var_loss}{boolean, default to TRUE. Should loss of margine variance be computed and plotted ?}
 
+\item{samples}{logical, default to TRUE. Also show samples that could be produced by the PP ?}
+
 \item{separate}{logical(default to FALSE). Should the plots be printed separatly ?}
 }
 \value{
@@ -49,9 +55,10 @@ An object of class `PP`.
 }
 \description{
 Creates an object of class `PP`, a low-rank predictive process used as a prior
-to describe spatial variations of covariance parameters.
+to describe spatial variations of nonstationary covariance parameters.
 }
 \examples{
+set.seed(42)
 vecchia_approx <- createVecchia(cbind(runif(10000), runif(10000)), 10)
 # automatic
 pepito <- createPP(vecchia_approx)
@@ -104,9 +111,11 @@ pepito <- createPP(vecchia_approx,
   matern_range = .05
 )
 }
+set.seed(42)
 vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
 pepito <- createPP(vecchia_approx, plot = FALSE)
 summary(pepito)
+set.seed(42)
 vecchia_approx <- createVecchia(observed_locs = cbind(runif(10000), runif(10000)), 10)
 pepito <- createPP(vecchia_approx, plot = FALSE)
 plot(pepito)

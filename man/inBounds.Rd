@@ -2,14 +2,14 @@
 % Please edit documentation in R/utils.R
 \name{inBounds}
 \alias{inBounds}
-\title{Is a numeric include in an interval ?}
+\title{Is a numeric included in an interval ?}
 \usage{
 inBounds(bounds, x, includeBounds = FALSE)
 }
 \arguments{
 \item{bounds}{Numeric of length 2, bounds of the interval.}
 
-\item{x}{a numeric value to test (or a vector)}
+\item{x}{a numeric value to test (or a vector, or a matrix)}
 
 \item{includeBounds}{logical (of length 1 or 2). Are the bounds included in the interval ?}
 }
@@ -17,9 +17,10 @@ inBounds(bounds, x, includeBounds = FALSE)
 a logical value, of same length as x
 }
 \description{
-Is a numeric include in an interval ?
+Is a numeric included in an interval ?
 }
 \examples{
 inBounds(c(0, 12), 0, includeBounds = FALSE)
 inBounds(c(0, 12), 12, includeBounds = TRUE)
 }
+\keyword{internal}

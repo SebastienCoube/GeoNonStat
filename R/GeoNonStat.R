@@ -1,9 +1,30 @@
+# TODO redundant checks ?
+
+# Check format of data list
+checkDataList <- function(data_list, observed_locs){
+  if(!is.list(data_list))stop("data_list must be a list.")
+  if(!("observed_field" %in%names(data_list))) stop("data_list must contain a vector `observed_field`.")
+  if(any(!(names(data_list) %in% c("observed_field", "X", "noise_X", "range_X")))){
+    stop("`data_list` may only contain the following elements: (`observed_field`, `X`, `noise_X`, `range_X`). (The X's are not mandatory).")
+  }
+  # checking observed_field format
+  if(!is.vector(data_list$observed_field))stop("Wrong format for the argument `data_list`. data_list$observed_field must be a vector.")
+  if(length(data_list$observed_field)!= nrow(observed_locs))stop("The length of data_list$observed_field must be the same as the number of observed locations.")
+  # checking explanatory variable format
+  for(nnn in setdiff(names(data_list), "observed_field")){
+    if(!is.data.frame(data_list[[nnn]]))stop(paste("data_list$", nnn, " must be a data.frame (or not be in `data_list`).", sep = ""))
+    if(nrow(data_list[[nnn]])!= nrow(observed_locs))stop(paste("The number of rows in", nnn, "must be the same as the number of observed locations."))
+  }
+  return(invisible)
+}
+
+
+
 #' Vecchia approximation setup
 #'
 #' @param observed_locs a matrix of spatial coordinates where observations are done
 #' @param m number of nearest neighbors to do Vecchia's approximation
-#' @param ncores number of cores to run in parallel, default to 5.
-#'
+#' 
 #' @returns a list of Vecchia approximation objects and metadata.
 #' \describe{
 #'   \item{\code{n_locs}}{Number of unique locations}
@@ -17,15 +38,12 @@
 #'   \item{\code{hctam_scol_1}}{sapply(hctam_scol, function(x) x[1])}
 #'   \item{\code{obs_per_loc}}{count how many observations correspond to one location))}
 #'   \item{\code{NNarray}}{nearest neighbours for Vecchia approximation}
-#'   \item{\code{NNarray_non_NA}}{!is.na(NNarray)}
-#'   # TODO voir au final dans predict si c'est utile de trainer NNarray_non_NA ou si le calculer à la volée suffit
 #'   \item{\code{sparse_chol_i}}{sparse_mat at i+1}
 #'   \item{\code{sparse_chol_p}}{sparse_mat at p}
 #'   \item{\code{sparse_chol_x_reorder}}{sparse_chol_x_reorder}
 #'   \item{\code{locs_partition}}{locs_partition}
 #' }
 #' @export
-#' @keywords internal
 #'
 #' @examples
 #' set.seed(100)
@@ -33,8 +51,7 @@
 #' observed_locs <- cbind(runif(size), runif(size))
 #' res <- createVecchia(observed_locs, m = 10)
 createVecchia <- function(observed_locs,
-                          m = 12,
-                          ncores = 1) {
+                          m = 6) {
   # message("building DAGs and indices for Vecchia approximation...")
   # Vecchia approximation ##########################################################################
   # This object gathers the NNarray table used by GpGp package and related objects
@@ -112,7 +129,6 @@ createVecchia <- function(observed_locs,
       }),
       obs_per_loc = unlist(sapply(hctam_scol, length)),
       NNarray = NNarray,
-      NNarray_non_NA = NNNoNA,
       sparse_chol_i = sparse_mat@i + 1L,
       sparse_chol_p = sparse_mat@p,
       sparse_chol_x_reorder = sparse_chol_x_reorder,
@@ -131,7 +147,7 @@ createVecchia <- function(observed_locs,
 #' @keywords internal
 #' @return a numeric array
 #' @examples
-#' locs <- matrix(rnorm(4000), ncol=2)
+#' locs <- matrix(rnorm(4000), ncol = 2)
 #' locspart <- generateLocationPartitions(locs, 1000)
 generateLocationPartitions <- function(locs, n) {
   clust_size <- 10000
@@ -142,8 +158,8 @@ generateLocationPartitions <- function(locs, n) {
   ))
 
   locs_partition <- sapply(
-    centers_seq, 
-    function(k) { 
+    centers_seq,
+    function(k) {
       kmeans(
         locs,
         centers = k,
@@ -161,7 +177,7 @@ generateLocationPartitions <- function(locs, n) {
 #' creating useful indices, and pre-computing useful matrices and vectors
 #'
 #' @param X a data.frame with as many rows as vecchia_approx$observed_locs
-#' @param vecchia_approx an object created by `vecchia_approx()`
+#' @param vecchia_approx an object created by `createVecchia()`
 #' @param PP an object of class PP,
 #' @param one_obs_per_locs (logical, default to FALSE). Should the covariate be
 #' constrained to not vary within a spatial location
@@ -172,6 +188,7 @@ generateLocationPartitions <- function(locs, n) {
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nlocs <- 5000
 #' nobs <- 10000
 #' unique_locs <- cbind(runif(nlocs), runif(nlocs))
@@ -236,7 +253,7 @@ processCovariates <- function(X,
 
   # extracting a model matrix with only intercept and storing a message about the lack of original argument if no X is provided
   if (is.null(X)) {
-    res$arg <- "No covariates were provided"
+    res$arg <- NULL
     res$X <- matrix(1, vecchia_approx$n_obs)
   }
   colnames(res$X)[1] <- "(Intercept)"
@@ -308,19 +325,12 @@ processCovariates <- function(X,
   # conditioning matrix for HMC
   if (!one_obs_per_locs) {
     crossprod_X <- crossprod(X_)
-    res$L <- t(chol(
-      solve(crossprod_X) / max(solve(crossprod_X))
-    ))
-    res$L_minus_one <- solve(res$L)
     res$crossprod_X <- crossprod_X
+    #res$t_chol_solve_crossprod_X <- t(chol(solve(crossprod_X)))
   }
   if (one_obs_per_locs) {
     res$X <- NULL
     crossprod_X <- crossprod(X_locs_)
-    res$L <- t(chol(
-      solve(crossprod_X) / max(solve(crossprod_X))
-    ))
-    res$L_minus_one <- solve(res$L)
     res$crossprod_X <- crossprod_X
   }
   return(res)
@@ -335,8 +345,9 @@ processCovariates <- function(X,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' vecchia_approx <- createVecchia(cbind(runif(100), runif(100)), 10)
-#' myPP <- createPP(vecchia_approx)
+#' myPP <- createPP(vecchia_approx, plot=FALSE)
 #' PPPP <- processPPPrior(myPP, c(1, 2), "example")
 processPPPrior <- function(PP = NULL,
                            log_scale_bounds = NULL,
@@ -368,7 +379,7 @@ processPPPrior <- function(PP = NULL,
         "parameters were automatically set to (-4, 3)"
       )
     )
-    log_scale_bounds <- c(-4, 3)
+    log_scale_bounds <- c(-5, 6)
   }
   if (!is.numeric(log_scale_bounds) || length(log_scale_bounds) != 2) {
     stop(
@@ -386,14 +397,16 @@ processPPPrior <- function(PP = NULL,
 #' Initialize hierarchical model
 #'
 #' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param noise_PP either an object of class PP used to model the field 
+#' @param noise_PP either an object of class PP used to model the field
 #' of log-noise parameters, or NULL in which case the model is stationary
-#' @param noise_log_scale_bounds either a length 2 numeric vector bounding 
-#' uniform prior for the log-marginal variance of the noise's PP, 
+#' @param noise_log_scale_bounds either a length 2 numeric vector bounding
+#' uniform prior for the log-marginal variance of the noise's PP,
 #' or NULL in which case the bounds are set automatically.
-#' @param range_PP TODO
-#' @param range_log_scale_bounds TODO
-#' @param observed_locs TODO
+#' @param range_PP an object of class `PP` used to model spatial variations of
+#' the range of the latent field, or NULL.
+#' @param range_log_scale_bounds numeric vector of size 2. Real valued bounds
+#' for the uniform prior of the latent field marginal variance
+#' @param observed_locs a matrix of spatial coordinates where observations are done
 #' @param matern_smoothness numerical value, a Matérn smoothness parameter,
 #' either 0.5 (aka ``exponential kernel'') or 1.5
 #' @param observed_field a vector of observations.
@@ -405,11 +418,12 @@ processPPPrior <- function(PP = NULL,
 #' @keywords internal
 #'
 #' @examples
+#' set.seed(42)
 #' nobs <- 10000
 #' observed_locs <- cbind(runif(nobs), runif(nobs))
 #' observed_field <- rnorm(nobs)
 #' vecchia_approx <- createVecchia(observed_locs)
-#' PP <- createPP(vecchia_approx)
+#' PP <- createPP(vecchia_approx, plot=FALSE)
 #' X <- as.data.frame(cbind(observed_locs, observed_locs^2))
 #' covariates <- list()
 #' covariates$X <- processCovariates(X, vecchia_approx = vecchia_approx)
@@ -433,7 +447,7 @@ processHierarchicalModel <- function(vecchia_approx,
                                      matern_smoothness,
                                      observed_field,
                                      covariates,
-                                     anisotropic) {
+                                     anisotropic = FALSE) {
   if (!matern_smoothness %in% c(1.5, .5)) {
     stop("only matern_smoothness = 1.5 or matern_smoothness = 0.5")
   }
@@ -466,7 +480,8 @@ processHierarchicalModel <- function(vecchia_approx,
     ),
     scale = list(
       beta0_mean = (sigma_max + sigma_min) / 2,
-      beta0_sd = (sigma_max - sigma_min) / 8
+      beta0_sd = (sigma_max - sigma_min) / 8,
+      sigma_bounds = c(sigma_min, sigma_max)
     ),
     range = list(
       PP = range_PP,
@@ -487,8 +502,6 @@ processHierarchicalModel <- function(vecchia_approx,
 #' @param init a numeric value, default to -4
 #' @returns a list
 #' @description
-#' TODO : revoir la description
-#' Transition kernel state
 #' transition kernel variance is given as the log
 #' can be used in both stationary and nonstationary cases respectively
 #' as a random walk Metropolis or MALA step size have an ancillary and
@@ -513,14 +526,13 @@ processTransitionKernels <- function(init = -4) {
   )
 }
 
-#' Title
+#' Process states to create GeoNonStat object
 #'
 #' @param hm a hierarchical model (obtained with `processHierarchicalModel()`)
 #' @param covariates The list of covariates obtained with `processCovariates`
-#' @param observed_field TODO
+#' @param observed_field a vector of observations
 #' @param vecchia_approx an object created by `vecchia_approx()`
 #' @param init_tk numerical value to initialize transition kernels
-#' @param seed integer value, seed used for reproducibility purposes. Default to 1
 #' @export
 #' @keywords internal
 #'
@@ -533,7 +545,7 @@ processTransitionKernels <- function(init = -4) {
 #'
 #' X <- as.data.frame(cbind(runif(nobs), rnorm(nobs), rpois(nobs, 5)))
 #' vecchia_approx <- createVecchia(observed_locs, 12)
-#' PP <- createPP(vecchia_approx)
+#' PP <- createPP(vecchia_approx, plot=FALSE)
 #'
 #' covariates <- list(
 #'   X = processCovariates(X = X, vecchia_approx),
@@ -562,10 +574,8 @@ processStates <- function(hm,
                           covariates,
                           observed_field,
                           vecchia_approx,
-                          init_tk,
-                          seed = 1) {
-  set.seed(seed)
-  # initializing sub-lisits in the state
+                          init_tk
+                          ) {
   # Actual parameters
   params <- list()
   # Metropolis proposal distribution width for MCMC
@@ -598,8 +608,8 @@ processStates <- function(hm,
   }
 
   if (!is.null(hm$range$PP)) {
-    momenta$range_log_scale_sufficient = rnorm(1 + hm$anisotropic)
-    momenta$range_log_scale_ancillary  = rnorm(1 + hm$anisotropic)
+    momenta$range_log_scale_sufficient <- rnorm(1 + hm$anisotropic)
+    momenta$range_log_scale_ancillary <- rnorm(1 + hm$anisotropic)
     params$range_beta <- matrix(
       data = 0,
       nrow = ncol(covariates$range_X$X_locs) + hm$range$PP$n_knots,
@@ -609,8 +619,14 @@ processStates <- function(hm,
       colnames(covariates$range_X$X_locs),
       paste("PP", seq_len(hm$range$PP$n_knots), sep = "_")
     )
-    params$range_log_scale <- matrix(runif(1 + hm$anisotropic, hm$range$log_scale_bounds[1] , hm$range$log_scale_bounds[1]+ .05 * (hm$range$log_scale_bounds[2]-hm$range$log_scale_bounds[1])))
+    params$range_log_scale <- matrix(runif(1 + hm$anisotropic, hm$range$log_scale_bounds[1], hm$range$log_scale_bounds[1] + .3*(hm$range$log_scale_bounds[2]-hm$range$log_scale_bounds[1])))
     row.names(params$range_log_scale) <- c("range", "aniso")[seq_len(1 + hm$anisotropic)]
+    params$range_beta[-seq(ncol(covariates$range_X$X_locs)),1] <-
+      exp(.5*params$range_log_scale[1]) * rnorm(hm$range$PP$n_knots)
+    if(hm$anisotropic){
+      params$range_beta[-seq(ncol(covariates$range_X$X_locs)),-1] <-
+        exp(.5*params$range_log_scale[2]) * rnorm(2*hm$range$PP$n_knots)
+    }
   }
   # params$range_beta[-1] = rnorm(length(params$range_beta)-1, 0, .2)
   colnames(params$range_beta) <- c("range", "aniso1", "aniso2")[seq_len(1 + 2 * hm$anisotropic)]
@@ -618,6 +634,9 @@ processStates <- function(hm,
   params$range_beta[1, 1] <- hm$range$beta0_mean + hm$range$beta0_sd * rnorm(1)
 
   # momenta
+  momenta$field_log_var_sufficient <- rnorm(1)
+  momenta$field_log_var_ancillary <- rnorm(1)
+
   momenta$range_beta_ancillary <- matrix(rnorm(length(params$range_beta)), nrow(params$range_beta))
   momenta$range_beta_sufficient <- matrix(rnorm(length(params$range_beta)), nrow(params$range_beta))
   # cholesky factors of precision matrices
@@ -633,7 +652,7 @@ processStates <- function(hm,
       range_X = covariates$range_X,
       PP = hm$range$PP
     )),
-    num_threads = min(5, max(parallel::detectCores() - 1, 1)),
+    num_threads = min(parallel::detectCores()-2, 5),
     locs = vecchia_approx$t_locs,
     NNarray = vecchia_approx$NNarray,
     compute_derivative = TRUE,
@@ -649,10 +668,9 @@ processStates <- function(hm,
   stuff$sparse_chol <- decompressChol(vecchia_approx, stuff$compressed_chol)
   stuff$proposed_sparse_chol <- decompressChol(vecchia_approx, stuff$compressed_chol)
   # conditioning matrix for range beta MALA
-  stuff$range_beta_conditioning_s = diag(rep(1, 1 + 2*hm$anisotropic)) %x% as.matrix(covariates$range_X$crossprod_X)
-  stuff$range_beta_conditioning_a = diag(rep(1, 1 + 2*hm$anisotropic)) %x% as.matrix(covariates$range_X$crossprod_X)
-  
-  # plotPointillistPainting(vecchia_approx$locs, as.vector(Matrix::solve(stuff$sparse_chol, rnorm(nrow(vecchia_approx$locs)))))
+  matdim = (1 + 2 * hm$anisotropic) * ncol(covariates$range_X$crossprod_X) + 1
+  stuff$range_beta_empirical_fisher_s <- matrix(0,  matdim, matdim)
+  stuff$range_beta_empirical_fisher_a <- matrix(0,  matdim, matdim)
 
   # Noise variance  and stuff depending on it ##################################
   # parameter format and value
@@ -681,18 +699,20 @@ processStates <- function(hm,
     )
     params$noise_log_scale <- matrix(runif(1, hm$noise$log_scale_bounds[1], hm$noise$log_scale_bounds[2]))
     row.names(params$noise_log_scale) <- " "
+    momenta$noise_log_scale <- rnorm(1)
   }
   params$noise_beta[1] <- hm$noise$beta0_mean + hm$noise$beta0_sd * rnorm(1)
   params$noise_beta[-1] <- rnorm(length(params$noise_beta[-1]), 0, .2)
-
+  stuff$noise_beta_empirical_fisher <- matrix(0, length(params$noise_beta), length(params$noise_beta))
   # momenta
   momenta$noise_beta <- rnorm(length(params$noise_beta))
   # effective variance field, shall be used in density computations
-  stuff$noise_var <- as.vector(exp(xPPMultRight(
+  stuff$noise_var <- noiseVar(
     X = covariates$noise_X$X, PP = hm$noise$PP,
-    vecchia_approx = vecchia_approx, Y = params$noise_beta,
-    permutate_PP_to_obs = T
-  )))
+    vecchia_approx = vecchia_approx, noise_beta = params$noise_beta)
+  
+  # fisher mat
+  stuff$noise_beta_empirical_fisher <- matrix(0, length(params$noise_beta), length(params$noise_beta))
 
   # Marginal variance of the NNGP and stuff depending on it ####################
   params$field_log_var <- matrix(hm$scale$beta0_mean + hm$scale$beta0_sd * rnorm(1))
@@ -700,8 +720,7 @@ processStates <- function(hm,
 
   # Latent field ###############################################################
   params$field <- c(exp(.5 * params$field_log_var)) *
-    as.vector(Matrix::solve(stuff$sparse_chol, rnorm(vecchia_approx$n_locs)))
-
+    as.matrix(Matrix::solve(stuff$sparse_chol, rnorm(vecchia_approx$n_locs)))
   return(list(
     "params" = params,
     # parameters of interest to the model
@@ -716,36 +735,40 @@ processStates <- function(hm,
 # S3 class GeoNonStat
 #' Create an object of class GeoNonStat
 #'
-#' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param observed_field a vector of observations of the interest variable
-#' @param X a data.frame of covariates explaining the interest variable
-#' through fixed linear effects
+#' @param vecchia_approx an object created by `vecchia_approx()` from the
+#' N spatial coordinates of the observations
+#' @param data_list a list containing the observed data. It must contain
+#' \code{observed_field} and may contain the following optional components:
+#' \describe{
+#'   \item{\code{observed_field}}{A numeric vector of N observations of the
+#'   response variable.}
+#'   \item{\code{X}}{A data.frame of N observations of covariates explaining
+#'   the response variable through fixed linear effects.}
+#'   \item{\code{range_X}}{A data.frame of N observations of covariates
+#'   explaining the Gaussian process range through fixed linear effects. If it
+#'   is not provided, the range is constant and the field is stationary.}
+#'   \item{\code{noise_X}}{A data.frame of N observations of covariates
+#'   explaining the Gaussian noise variance through fixed linear effects. If it
+#'   is not provided, the noise model uses an intercept only.}
+#' }
 #' @param matern_smoothness numerical value, a Matérn smoothness parameter,
 #' either 0.5 (aka ``exponential kernel'') or 1.5
 #' @param anisotropic logical, default to FALSE. Is the covariance anisotropic ?
 #' @param n_chains number of MCMC chains
-#' @param range_X a data.frame of covariates explaining the Gaussian process
-#' range through fixed linear effects, or NULL in which case the range is
-#' constant (i.e. the field is stationary).
-#' @param range_PP an object of class `PP` used to model spatial variations of 
-#' the range of the latent field, or NULL in which case the model the range 
-#' depends on range_X if provided or constant otherwise (i.e. the field is
-#' stationary).
-#' @param range_log_scale_bounds numeric vector of size 2. Real valued bounds 
+#' @param range_PP an object of class `PP` used to model spatial variations of
+#' the range of the latent field, or NULL.
+#' The Intercept is automatically added even if X_range is NULL.
+#' @param range_log_scale_bounds numeric vector of size 2. Real valued bounds
 #' for the uniform prior of the latent field marginal variance
-#' @param noise_X a data.frame of covariates explaining the Gaussian noise
-#' variance through fixed linear effects, or NULL.
-#' The Intercept is automatically added even if X_noise is NULL. 
 #' @param noise_PP either an object of class PP used to model the field of
-#' log-noise parameters, or NULL in which case the model is stationary
-#' @param noise_log_scale_bounds either a length 2 numeric vector bounding 
-#' uniform prior for the log-marginal variance of the noise's PP, 
+#' log-noise parameters, or NULL.
+#' @param noise_log_scale_bounds either a length 2 numeric vector bounding
+#' uniform prior for the log-marginal variance of the noise's PP,
 #' or NULL in which case the bounds are set automatically.
-#' @param seed integer value, seed used for reproducibility purposes. Default to 1
-#'
+#' 
 #' @details
 #' \describe{
-#'  \item{\strong{Decomposition of the observations}}{Each observation from observed_field is decomposed into 3 components:}
+#'  \item{\strong{Decomposition of the observations}}{Each of the N observation from observed_field is decomposed into 3 components:}
 #'  \itemize{
 #'   \item Fixed effects like in a usual linear model
 #'   \item Gaussian noise like in a usual linear model
@@ -753,27 +776,34 @@ processStates <- function(hm,
 #'  }
 #'  \item{\strong{Fixed effects}}{Link linearly the interest variable from observed_field with
 #'  explanatory variables from \code{X} using the matrix of regression coefficients beta}
-#'  \item{\strong{Noise model}}{The noise can be \strong{heteroskedastic}, the variance 
-#' being specified through \code{noise_X} and \code{noise_PP}} 
+#'  \item{\strong{Noise model}}{The noise can be \strong{heteroskedastic}, the variance
+#' being specified through \code{noise_X} and \code{noise_PP}}
 #'   \itemize{
-#'    \item \code{noise_X} captures fixed effects of explanatory covariates. 
-#'    \item \code{noise_PP} captures random spatial variations. 
-#'    \item If both are \code{NULL} then the model depends only on an intercept, and is homoskedastic. 
+#'    \item \code{noise_X} captures fixed effects of explanatory covariates.
+#'    \item \code{noise_PP} captures random spatial variations.
+#'    \item If both are \code{NULL} then the model depends only on an intercept, and is homoskedastic.
 #'   }
-#' \item{\strong{Field range model}}{can be isotropic or anisotropic, and stationary or nonstationary.}
+#' \item{\strong{Field range model}}{Can be isotropic or anisotropic, and stationary or nonstationary.}
 #' \itemize{
-#'  \item Anisotropy means that the correlation changes with the direction, 
+#'  \item Anisotropy means that the correlation changes with the direction,
 #'  and is specified through the Boolean argument \code{anisotropic}
-#'  \item Nonstationarity is specified through \code{range_X} and \code{range_PP} 
+#'  \item Nonstationarity is specified through \code{range_X} and \code{range_PP}
 #'  \itemize{
-#'  \item \code{range_X} captures fixed effects of explanatory covariates. 
-#'  \item \code{range_PP} captures random spatial variations. 
-#'  \item If both are \code{NULL} then the model depends only on an intercept, and is stationary 
+#'  \item \code{range_X} captures fixed effects of explanatory covariates.
+#'  \item \code{range_PP} captures random spatial variations.
+#'  \item If both are \code{NULL} then the model depends only on an intercept, and is stationary.
 #'  }
 #' }
-#' \item{Note}{The latent field can be anisotropic and stationary, or isotropic and stationary !}
+#' \item{\strong{Notes}}{
+#'
+#' The latent field can be anisotropic and stationary, in which case there will
+#' be a constant direction in the field correlation.
+#'
+#' When the field is specified as isotropic but nonstationary, it actually is
+#' just locally isotropic.
 #' }
-#' @returns an object of class `GeoNonStat`
+#' }
+#' @returns An object of class `GeoNonStat`
 #' @export
 #'
 #' @examples
@@ -792,49 +822,49 @@ processStates <- function(hm,
 #' noise_log_scale_bounds <- c(-8, 3)
 #'
 #' X <- as.data.frame(cbind(runif(nobs), rnorm(nobs), rpois(nobs, 3)))
-#' range_X <- as.data.frame(observed_locs)
-#' noise_X <- X
-#'
+#' my_data <- list(
+#' observed_field = observed_field,
+#' X = X,
+#' range_X = as.data.frame(observed_locs),
+#' noise_X  = X
+#' )
 #' myobj <- GeoNonStat(
 #'   vecchia_approx = vecchia_approx,
-#'   observed_field = observed_field, # spatial locations
-#'   X = X, # Response variable
+#'   data_list = my_data,
 #'   matern_smoothness = 1.5, # Matern smoothness
 #'   anisotropic = FALSE,
 #'   n_chains = 3,
-#'   noise_X = X,
 #'   noise_PP = noise_PP,
 #'   noise_log_scale_bounds = noise_log_scale_bounds,
-#'   range_X = range_X,
-#'   range_PP = NULL,
-#'   seed = 1
+#'   range_PP = NULL
 #' )
 #' summary(myobj)
 #' myobj
 GeoNonStat <- function(vecchia_approx,
-                       observed_field,
-                       # spatial locations
-                       X = NULL,
-                       # Response variable
-                       # Covariates per observation
+                       data_list,
                        matern_smoothness = 1.5,
-                       # Matern smoothness
                        anisotropic = FALSE,
                        n_chains = 2,
-                       range_X = NULL,
                        range_PP = NULL,
                        range_log_scale_bounds = NULL,
-                       noise_X = NULL,
                        noise_PP = NULL,
-                       noise_log_scale_bounds = NULL,
-                       seed = 1) {
+                       noise_log_scale_bounds = NULL
+                       ) {
   # time
   t_begin <- Sys.time()
-  # seed
-  set.seed(seed)
+  
+  # getting elements
+  checkDataList(data_list, vecchia_approx$observed_locs)
+  observed_field <- data_list$observed_field
+  X <- range_X <- noise_X <- NULL
+  if("X" %in% names(data_list))  X <- data_list$X
+  if("range_X" %in% names(data_list))  range_X <- data_list$range_X
+  if("noise_X" %in% names(data_list))  noise_X <- data_list$noise_X
+  
   # cleansing RAM
   gc()
 
+  
   # Sanity checks #####################################################################
 
   # covariates #########################################################
@@ -876,11 +906,7 @@ GeoNonStat <- function(vecchia_approx,
   )
 
   # Chain states #################################################################
-  # cl = parallel::makeCluster(min(parallel::detectCores()-1, n_chains))
-  # parallel::clusterExport(cl, c("hierarchical_model", "covariates",
-  #                              "vecchia_approx", "observed_field", "seed"))
   states <-
-    # parallel::parLapply(cl =  cl,
     lapply(
       seq_len(n_chains), function(chain_number) {
         processStates(
@@ -888,13 +914,11 @@ GeoNonStat <- function(vecchia_approx,
           covariates = covariates,
           observed_field = observed_field,
           vecchia_approx = vecchia_approx,
-          init_tk = -6,
-          seed = chain_number + seed
+          init_tk = -15
         )
       }
     )
   names(states) <- paste("chain", seq_len(n_chains), sep = "_")
-  # parallel::stopCluster(cl)
 
   # Chain records setup #######################################################
   # records is a list that stocks the recorded parameters of the model,
@@ -906,7 +930,6 @@ GeoNonStat <- function(vecchia_approx,
   )
   # iteration is a 2-colums matrix that records the iteration at the end of
   # each chains join and the associated CPU time
-
   # Result ####################################################################
   res <- structure(
     list(
@@ -915,8 +938,7 @@ GeoNonStat <- function(vecchia_approx,
       "hierarchical_model" = hierarchical_model,
       "vecchia_approx" = vecchia_approx,
       "states" = states,
-      "records" = records,
-      "seed" = seed
+      "records" = records
     ),
     class = "GeoNonStat"
   )
@@ -936,68 +958,122 @@ GeoNonStat <- function(vecchia_approx,
 #' @export
 #' @method print GeoNonStat
 print.GeoNonStat <- function(x, ...) {
-  cat("Object of class 'GeoNonStat'\n")
-  print(paste(length(x$observed_field), "observed fields"))
-  print(paste(nrow(x$vecchia_approx$observed_locs), "observed locations"))
-  print(paste("Currently", length(x$records[[1]]), "state(s) including starting point"))
+  summary(x, burn_in = NA)
+  return(invisible(NULL))
 }
 
 
-#' summary of a part of a GeoNonStat object
-#'
-#' @param partobject object to summarize
-#' @return description a character
-detailedSummary <- function(partobject) {
-  sumdata <- summary(partobject)
-  return(
-    cbind(
-      sumdata,
-      "Value" =
-        as.character(
-          sapply(
-            dimnames(sumdata)[[1]], function(x) {
-              res <- ""
-              if (sumdata[x, "Length"] == 1 &&
-                sumdata[x, "Mode"] %in% c("numeric", "character")) {
-                res <- partobject[[x]]
-              }
-              res
-            }
-          )
-        )
-    )
-  )
+mcmcCount <- function(object){
+  length(object$records[[1]]) - 1
 }
 
 #' Summary of a 'GeoNonStat' object
 #'
 #' @param object an object of class \code{GeoNonStat}
+#' @param burn_in numeric, value, between 0 and 1. Gives the proportion of
+#' first records that should be removed. Default to 0.1
 #' @param ... additional arguments (unused)
 #' @rdname GeoNonStat
 #' @export
 #' @method summary GeoNonStat
-summary.GeoNonStat <- function(object, ...) {
-  # TODO revoir cette fonction complètement !!
-  cat("### data ###")
-  print(detailedSummary(object$data))
-  cat("### hierarchical_model ###")
-  detailedSummary(object$hierarchical_model)
-  cat(
-    "### vecchia_approx ###",
-    summary(object$vecchia_approx),
-    "### states ###",
-    summary(object$states),
-    "### records ###",
-    summary(object$records),
-    "### seed ###",
-    object$seed,
-    "### iterations ###",
-    paste(
-      nrow(object$iterations$checkpoints),
-      "iterations for a total time of",
-      round(sum(object$iterations$checkpoints[, "time"]), 5),
-      "seconds"
-    ),
-    sep = "\n"
+summary.GeoNonStat <- function(object, burn_in = 0.1, ...) {
+  res <- list(
+    "info" = list(),
+    "noise_model" = list(),
+    "range_model" = list(),
+    "mcmc" = list()
   )
+
+  #### General infos #####
+  res$info <- list(
+    "n_obs" = object$vecchia_approx$n_obs,
+    "n_locs" = object$vecchia_approx$n_locs,
+    "n_vars_X" = ncol(object$covariates$X$X) - 1
+  )
+  cat(
+    "GeoNonStat object with:\n",
+    res$info$n_obs, "observations on",
+    res$info$n_locs, "distinct locations\nand",
+    res$info$n_vars_X,
+    "variable(s) (+ intercept) who explain the interest variable through linear effects.\n"
+  )
+
+  # The noise model is
+  cat("\n### Noise model ###\n")
+  res$noise_model <- list(
+    "n_var_noise" = ncol(object$covariates$noise_X$X) - 1,
+    "noise_PP" = !is.null(object$hierarchical_model$noise$PP)
+  )
+  if (res$noise_model$n_var_noise == 0 && !res$noise_model$noise_PP) {
+    cat("Stationary\n")
+  } else if (!res$noise_model$noise_PP) {
+    cat(
+      "Non stationary with", res$noise_model$n_var_noise,
+      "explanatory variable(s) (+ intercept)\n"
+    )
+  } else {
+    cat(
+      "Non stationary with", res$noise_model$n_var_noise,
+      "explanatory variable(s) (+ intercept) and a PP with range =", object$hierarchical_model$noise$PP$matern_range, "\n"
+    )
+  }
+
+  cat("\n### Gaussian Process range model ###\n")
+  res$range_model <- list(
+    "n_var_range" = ncol(object$covariates$range_X$X) - 1,
+    "range_PP" = !is.null(object$hierarchical_model$range$PP),
+    "anisotropic" = object$hierarchical_model$anisotropic
+  )
+  cat(ifelse(res$range_model$anisotropic, "Anisotropic\n", "Isotropic\n"))
+  if (res$range_model$n_var_range == 0 && !res$range_model$range_PP) {
+    "Stationary\n"
+  } else if (!res$range_model$range_PP) {
+    cat(
+      "Non stationary with", res$range_model$n_var_range,
+      "explanatory variable(s) (+ intercept)\n"
+    )
+  } else {
+    cat(
+      "Non stationary with", res$range_model$n_var_range,
+      "explanatory variable(s) (+ intercept) and a PP with range =", object$hierarchical_model$range$PP$matern_range, "\n"
+    )
+  }
+
+  cat("\n### MCMC ###\n")
+  res$mcmc <- list(
+    "n_iter" = mcmcCount(object)
+  )
+
+  cat(res$mcmc$n_iter, "MCMC iterations already run.\n")
+  if (res$mcmc$n_iter > 0 & !is.na(burn_in)) {
+    diags <- mcmcDiags(object, burn_in = burn_in, verbose = FALSE)
+    res$mcmc$burn_in <- burn_in
+    res$mcmc$diags <- diags
+
+    res$mcmc$min_ess <- diags$worst[diags$worst$criterium == "ess", "value"]
+    cat(
+      paste0("With burn_in=", burn_in), ":\n  -the minimal ESS is",
+      res$mcmc$min_ess, "which is "
+    )
+    if (res$mcmc$min_ess > 100) {
+      cat("sufficient but can always be improved with more iterations\n")
+    } else {
+      cat("not sufficient\n")
+    }
+
+    res$mcmc$max_grup <- diags$worst[diags$worst$criterium == "Upper C.I. Gelman", "value"]
+    cat(
+      "  -the worst Gelman-Rubin upper bound is",
+      res$mcmc$max_grup, " which is "
+    )
+    if (res$mcmc$max_grup <= 1.1) {
+      cat("good enough\n")
+    } else {
+      cat("not good enough\n")
+    }
+    cat("\nSee more detailed diagnostics with `mcmcDiags` function.\n")
+    return(invisible(res))
+  } else {
+    return(invisible(NULL))
+  }
 }

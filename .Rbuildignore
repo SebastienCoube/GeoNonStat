@@ -4,3 +4,13 @@
 Tset/
 Rplot.png
 data_raw/
+^\.positai$
+^\.claude$
+NDVI_real_data_analysis/
+NDVI_real_data_analysis_fine/
+vignettes_old/
+<<<<<<< HEAD
+NDVI_real_data_analysis
+=======
+^README\.md$
+>>>>>>> 4318bd1087d0d1fdc5fb1677474a6c06203c0789

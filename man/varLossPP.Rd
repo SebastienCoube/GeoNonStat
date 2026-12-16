@@ -4,10 +4,12 @@
 \alias{varLossPP}
 \title{Compute the percentage of marginal variance who is lost because of the use of a PP}
 \usage{
-varLossPP(x)
+varLossPP(x, verbose = TRUE)
 }
 \arguments{
 \item{x}{an object of class PP, create with `createPP`}
+
+\item{verbose}{logical,}
 }
 \value{
 a numeric vector
@@ -16,6 +18,7 @@ a numeric vector
 Compute the percentage of marginal variance who is lost because of the use of a PP
 }
 \examples{
+set.seed(42)
 vecchia <- createVecchia(cbind(runif(1000), runif(1000)))
 pepito <- createPP(vecchia, plot = FALSE)
 varLossPP(pepito)

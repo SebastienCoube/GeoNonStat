@@ -2,7 +2,8 @@
 % Please edit documentation in R/simulateFakeData.R
 \name{createGnsSimulator}
 \alias{createGnsSimulator}
-\title{Ingredients needed to simulate observations from GeoNonStat model}
+\title{Ingredients needed to simulate observations from a GeoNonStat model:
+explanatory variables, spatial process, and noise process.}
 \usage{
 createGnsSimulator(
   vecchia_approx,
@@ -33,7 +34,9 @@ log-noise parameters, or NULL in which case the model is stationary}
 \item{range_X}{a data.frame of covariates explaining the Gaussian process
 range through fixed linear effects}
 
-\item{range_PP}{TODO}
+\item{range_PP}{an object of class `PP` used to model spatial variations of
+the range of the latent field, or NULL.
+The Intercept is automatically added even if X_range is NULL.}
 
 \item{anisotropic}{logical, default to FALSE. Is the covariance anisotropic ?}
 }
@@ -41,7 +44,8 @@ range through fixed linear effects}
 a list
 }
 \description{
-Ingredients needed to simulate observations from GeoNonStat model
+Ingredients needed to simulate observations from a GeoNonStat model:
+explanatory variables, spatial process, and noise process.
 }
 \examples{
 set.seed(2)
@@ -57,8 +61,8 @@ X <- data.frame(
   V4 = rnorm(nrow(observed_locs))
 )
 
-PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3)
-PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06)
+PP_range <- createPP(vecchia_approx, knots = 16, matern_range = .3, plot=FALSE)
+PP_noise <- createPP(vecchia_approx, knots = 500, matern_range = .06, plot=FALSE)
 
 gns_simulator <- createGnsSimulator(
   vecchia_approx = vecchia_approx,
