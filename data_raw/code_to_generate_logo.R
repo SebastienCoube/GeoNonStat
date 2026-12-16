@@ -1,8 +1,9 @@
-set.seed(3)
+library(GeoNonStat)
+set.seed(2)
 hex_angles <- pi / 2 + seq(0, 2 * pi, length.out = 7)
 hexagon <- cbind(cos(hex_angles), sin(hex_angles))
 
-n_locs <- 40000
+n_locs <- 50000
 locs <- cbind(runif(3 * n_locs, -1, 1), runif(3 * n_locs, -1, 1))
 in_hex <- function(xy, radius = 1) {
   x <- abs(xy[, 1]); y <- abs(xy[, 2])
@@ -22,12 +23,14 @@ simulator <- createGnsSimulator(
 )
 params <- createGnsSimulatorParameters(
   simulator,
-  range_intercept = log(.08),   # range at the center of the hexagon
+  range_intercept = log(.1),   # range at the center of the hexagon
   noise_intercept = -10,        # (almost) no noise
   field_log_var = 0,
   verbose = FALSE
 )
-params$range_X_coeff[2, 1] <- 1.5    # effect of x on the log-range
+params$range_X_coeff[2, 1] <- 1    # effect of x on the log-range
+params$range_X_coeff[2, 2] <- 1    # effect of x on the log-range
+params$range_X_coeff[1, 3] <- 1    # anisotropy
 field_data <- simulateGnsData(simulator, params, num_threads = 1)
 locs <- field_data$observed$locs
 field <- field_data$observed$observed_field
@@ -38,7 +41,7 @@ par(mar = c(0, 0, 0, 0))
 plot(NA, xlim = c(-.87, .87), ylim = c(-1, 1), asp = 1,
      axes = FALSE, xlab = NA, ylab = NA)
 polygon(hexagon, col = "white", border = NA)
-plotPointillistPainting(locs, field, add = TRUE, alpha = TRUE, cex = 5)
+plotPointillistPainting(locs, field, add = TRUE, alpha = TRUE, cex = 6)
 text(0, 0, "GeoNonStat", cex = 3, font = 2, col = "#222222")
 polygon(hexagon * .985, border = "#222222", lwd = 4)
 # dev.off()
