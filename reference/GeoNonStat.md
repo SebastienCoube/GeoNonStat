@@ -205,7 +205,7 @@ myobj <- GeoNonStat(
   noise_log_scale_bounds = noise_log_scale_bounds,
   range_PP = NULL
 )
-#> Setup done, 0.602077007293701 s elapsed
+#> Setup done, 0.692859411239624 s elapsed
 summary(myobj)
 #> GeoNonStat object with:
 #>  10000 observations on 4334 distinct locations
