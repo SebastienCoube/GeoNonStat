@@ -1,7 +1,7 @@
 Package: GeoNonStat
 Type: Package
 Title: Hierarchical Nonstationary Nearest Neighbor Gaussian Process
-Version: 0.99
+Version: 1.0.0
 Date: 2026-12-17
 Authors@R: c(
     person("Sebastien", "Coube-Sisqueille", email = "sebastien.coube@inrae.fr",
@@ -42,7 +42,6 @@ Imports:
     FNN,
     utils,
     graphics,
-    methods,
     scoringRules,
     future,
     future.apply,
