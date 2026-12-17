@@ -34,7 +34,7 @@ runOneChainMcmc(
 already computed, begin after the last one)}
 }
 \value{
-a list containaing last state and records of parameters for each
+a list containing last state and records of parameters for each
 MCMC iteration
 }
 \description{

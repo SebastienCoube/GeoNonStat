@@ -90,7 +90,7 @@ Explanatory variable impact on the interest variable is modeled using a
 linear model.
 Spatial auto-correlation of the data is captured using a possibly
 non-stationary Nearest Neighbor Gaussian process.
-Independent observation noise is captured using a possibly heteroskedastic
+Independent observation noise is captured using a possibly heteroscedastic
 Gaussian noise.
 The complexity levels of the Gaussian Process and the observation noise are
 specified by the user through an interpretable parametrization.
@@ -105,12 +105,12 @@ specified by the user through an interpretable parametrization.
  }
  \item{\strong{Fixed effects}}{Link linearly the interest variable from observed_field with
  explanatory variables from \code{X} using the matrix of regression coefficients beta}
- \item{\strong{Noise model}}{The noise can be \strong{heteroskedastic}, the variance
+ \item{\strong{Noise model}}{The noise can be \strong{heteroscedastic}, the variance
 being specified through \code{noise_X} and \code{noise_PP}}
   \itemize{
    \item \code{noise_X} captures fixed effects of explanatory covariates.
    \item \code{noise_PP} captures random spatial variations.
-   \item If both are \code{NULL} then the model depends only on an intercept, and is homoskedastic.
+   \item If both are \code{NULL} then the model depends only on an intercept, and is homoscedastic.
   }
 \item{\strong{Field range model}}{Can be isotropic or anisotropic, and stationary or nonstationary.}
 \itemize{
@@ -169,4 +169,15 @@ summary(myobj)
 myobj
 # Exstimation of model parameters, after MCMC :
 estimate(processedGnsDemo)
+}
+\author{
+\strong{Maintainer}: Sebastien Coube-Sisqueille \email{sebastien.coube@inrae.fr}
+
+Authors:
+\itemize{
+  \item Sebastien Coube-Sisqueille \email{sebastien.coube@inrae.fr}
+  \item Elise Maigné
+  \item Sudipto Banerjee
+}
+
 }

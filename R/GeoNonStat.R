@@ -32,12 +32,12 @@ checkDataList <- function(data_list, observed_locs){
 #'   \item{\code{observed_locs}}{Observed locations}
 #'   \item{\code{locs}}{Unique locations}
 #'   \item{\code{t_locs}}{t(locs)}
-#'   \item{\code{locs_match}}{matching observed locations with reordered, unrepeated locations}
+#'   \item{\code{locs_match}}{matching observed locations with reordered, deduplicated locations}
 #'   \item{\code{locs_match_matrix}}{locs_match as a Sparse Matrix}
-#'   \item{\code{hctam_scol}}{for a given unrepeated location, tell which observations correspond}
+#'   \item{\code{hctam_scol}}{for a given unique location, tell which observations correspond}
 #'   \item{\code{hctam_scol_1}}{sapply(hctam_scol, function(x) x[1])}
 #'   \item{\code{obs_per_loc}}{count how many observations correspond to one location))}
-#'   \item{\code{NNarray}}{nearest neighbours for Vecchia approximation}
+#'   \item{\code{NNarray}}{nearest neighbors for Vecchia approximation}
 #'   \item{\code{sparse_chol_i}}{sparse_mat at i+1}
 #'   \item{\code{sparse_chol_p}}{sparse_mat at p}
 #'   \item{\code{sparse_chol_x_reorder}}{sparse_chol_x_reorder}
@@ -83,7 +83,7 @@ createVecchia <- function(observed_locs,
   # doing reversed operation : for a given unrepeated location, tell which observations correspond
   hctam_scol <- split(seq_len(n_obs), locs_match)
 
-  # extracting NNarray =  nearest neighbours for Vecchia approximation
+  # extracting NNarray =  nearest neighbors for Vecchia approximation
   NNarray <- t(GpGp::find_ordered_nn(locs, m))
   NNNoNA <- !is.na(NNarray)
 
@@ -277,7 +277,7 @@ processCovariates <- function(X,
       xPPMultRight(
         PP = PP,
         vecchia_approx = vecchia_approx,
-        permutate_PP_to_obs = TRUE,
+        permute_PP_to_obs = TRUE,
         Y = diag(1, PP$n_knots)
       )
     )
@@ -316,7 +316,7 @@ processCovariates <- function(X,
       xPPMultRight(
         PP = PP,
         vecchia_approx = vecchia_approx,
-        permutate_PP_to_obs = FALSE,
+        permute_PP_to_obs = FALSE,
         Y = diag(1, PP$n_knots)
       )
     )
@@ -776,12 +776,12 @@ processStates <- function(hm,
 #'  }
 #'  \item{\strong{Fixed effects}}{Link linearly the interest variable from observed_field with
 #'  explanatory variables from \code{X} using the matrix of regression coefficients beta}
-#'  \item{\strong{Noise model}}{The noise can be \strong{heteroskedastic}, the variance
+#'  \item{\strong{Noise model}}{The noise can be \strong{heteroscedastic}, the variance
 #' being specified through \code{noise_X} and \code{noise_PP}}
 #'   \itemize{
 #'    \item \code{noise_X} captures fixed effects of explanatory covariates.
 #'    \item \code{noise_PP} captures random spatial variations.
-#'    \item If both are \code{NULL} then the model depends only on an intercept, and is homoskedastic.
+#'    \item If both are \code{NULL} then the model depends only on an intercept, and is homoscedastic.
 #'   }
 #' \item{\strong{Field range model}}{Can be isotropic or anisotropic, and stationary or nonstationary.}
 #' \itemize{

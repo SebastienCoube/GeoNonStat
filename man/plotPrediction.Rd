@@ -40,7 +40,7 @@ testpredictions <- predict(processedGnsDemo, list("testdata" = testdata))
 plotPrediction(testpredictions$testdata,  "field", "mean")
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotEstimation}}, 
+Other useful visualization functions: \code{\link{plotEstimation}}, 
 \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 \code{\link{plotRecords}}
 }

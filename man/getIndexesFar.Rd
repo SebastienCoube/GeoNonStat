@@ -20,7 +20,7 @@ Default to 0.01.}
 A list of train and test indices
 }
 \description{
-A K-means algorithm is run in order to parition the spatial locations into
+A K-means algorithm is run in order to partition the spatial locations into
  clusters. A max-min heuristic is used on the clusters to scatter the
  test clusters across space, so that test clusters are independent-ish from
  each other, and surrounded by training locations. The observation that is

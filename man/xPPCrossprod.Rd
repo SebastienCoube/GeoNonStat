@@ -4,13 +4,7 @@
 \alias{xPPCrossprod}
 \title{Do the cross-product of the concatenation of a matrix of covariates and a PP and a matrix}
 \usage{
-xPPCrossprod(
-  X,
-  PP = NULL,
-  Y,
-  vecchia_approx = NULL,
-  permutate_PP_to_obs = FALSE
-)
+xPPCrossprod(X, PP = NULL, Y, vecchia_approx = NULL, permute_PP_to_obs = FALSE)
 }
 \arguments{
 \item{X}{a matrix of covariates who will be multiplied by the first rows of Y}
@@ -21,7 +15,7 @@ xPPCrossprod(
 
 \item{vecchia_approx}{an object created by `vecchia_approx()`}
 
-\item{permutate_PP_to_obs}{logical, default to FALSE. Permutate PP ?}
+\item{permute_PP_to_obs}{logical, default to FALSE. Permute PP ?}
 }
 \value{
 a matrix
@@ -46,14 +40,14 @@ identical(crossprod(X, Y), res1)
 res2 <- xPPCrossprod(
   X = X, PP = PP, Y = Y,
   vecchia_approx = vecchia_approx,
-  permutate_PP_to_obs = FALSE
+  permute_PP_to_obs = FALSE
 )
 
 # crossprod + PP with observations of X on the obs
 res3 <- xPPCrossprod(
   X = X, PP = PP, Y = Y,
   vecchia_approx = vecchia_approx,
-  permutate_PP_to_obs = TRUE
+  permute_PP_to_obs = TRUE
 )
 }
 \keyword{internal}

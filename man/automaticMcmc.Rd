@@ -2,7 +2,7 @@
 % Please edit documentation in R/mcmcMaster.R
 \name{automaticMcmc}
 \alias{automaticMcmc}
-\title{Run the MCMC on a `GeoNonStat` object, but will stop automatically if required contitions are statisfied}
+\title{Run the MCMC on a `GeoNonStat` object, but will stop automatically if required conditions are satisfied}
 \usage{
 automaticMcmc(
   object,
@@ -21,7 +21,7 @@ automaticMcmc(
 
 \item{n_threads_per_chain}{numeric, number of threads by markov chain, default to 5}
 
-\item{satisfying_ESS}{numeric, ESS to statisfy, default to 100}
+\item{satisfying_ESS}{numeric, ESS to satisfy, default to 100}
 
 \item{satisfying_Gelman_Rubin}{numeric, Gelman_Rubin criteria to satisfy, default to 1.1,}
 
@@ -43,7 +43,7 @@ a GeoNonStat object, with updated state (last state by chain)
 and records (params records for all iterations, by chain)
 }
 \description{
-Run the MCMC on a `GeoNonStat` object, but will stop automatically if required contitions are statisfied
+Run the MCMC on a `GeoNonStat` object, but will stop automatically if required conditions are satisfied
 }
 \details{
 The MCMC is run using [future::plan()].

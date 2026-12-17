@@ -17,7 +17,7 @@ subsetData <- function(data, idx) {
   })
 }
 
-#' Naïve greedy coloring of the moral graph
+#' Naive greedy coloring of the moral graph
 #'
 #' @param M a SparseMatrix
 #'
@@ -156,7 +156,7 @@ computeLogRange <- function(range_beta,
       X = range_X$X_locs,
       PP = PP,
       Y = Y,
-      permutate_PP_to_obs = FALSE
+      permute_PP_to_obs = FALSE
     )
   #)
   return(log_range)
@@ -172,7 +172,7 @@ computeLogRange <- function(range_beta,
 #' @param PP either a PP whose basis will be multiplied by the last columns of Y
 #' @param Y the matrix who multiplies the covariates and the PP
 #' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param permutate_PP_to_obs logical, default to FALSE. Permutate PP ?
+#' @param permute_PP_to_obs logical, default to FALSE. Permute PP ?
 #'
 #' @returns a matrix
 #' @export
@@ -206,7 +206,7 @@ xPPMultRight <- function(X = NULL,
                          PP = NULL,
                          vecchia_approx,
                          Y,
-                         permutate_PP_to_obs = FALSE) {
+                         permute_PP_to_obs = FALSE) {
   if (is.null(X) & is.null(PP)) stop("X and PP can't be both NULL")
   # Sanity checks
   if (!is.matrix(Y)) Y <- as.matrix(Y)
@@ -217,7 +217,7 @@ xPPMultRight <- function(X = NULL,
     stop("Y should have ", expected_rows, " rows it has ", nrow(Y))
   }
 
-  if (permutate_PP_to_obs) {
+  if (permute_PP_to_obs) {
     locs_idx <- vecchia_approx$locs_match
   } else {
     locs_idx <- seq_len(vecchia_approx$n_locs)
@@ -269,7 +269,7 @@ xPPMultRight <- function(X = NULL,
 #' @param PP either a PP whose basis will be multiplied by the last columns of Y
 #' @param Y the matrix who multiplies the covariates and the PP
 #' @param vecchia_approx an object created by `vecchia_approx()`
-#' @param permutate_PP_to_obs logical, default to FALSE. Permutate PP ?
+#' @param permute_PP_to_obs logical, default to FALSE. Permute PP ?
 #'
 #' @returns a matrix
 #' @export
@@ -291,35 +291,35 @@ xPPMultRight <- function(X = NULL,
 #' res2 <- xPPCrossprod(
 #'   X = X, PP = PP, Y = Y,
 #'   vecchia_approx = vecchia_approx,
-#'   permutate_PP_to_obs = FALSE
+#'   permute_PP_to_obs = FALSE
 #' )
 #'
 #' # crossprod + PP with observations of X on the obs
 #' res3 <- xPPCrossprod(
 #'   X = X, PP = PP, Y = Y,
 #'   vecchia_approx = vecchia_approx,
-#'   permutate_PP_to_obs = TRUE
+#'   permute_PP_to_obs = TRUE
 #' )
 xPPCrossprod <- function(X,
                          PP = NULL,
                          Y,
                          vecchia_approx = NULL,
-                         permutate_PP_to_obs = FALSE) {
+                         permute_PP_to_obs = FALSE) {
   if(!is.null(X)){if (nrow(X) != nrow(Y)) {
     stop("X and Y should have the same number of rows")
   }}
-  if (permutate_PP_to_obs && is.null(vecchia_approx)) {
-    stop("To permutate PP to observed values vecchia_approx needs to be provided.")
+  if (permute_PP_to_obs && is.null(vecchia_approx)) {
+    stop("To permute PP to observed values vecchia_approx needs to be provided.")
   }
   if (!is.null(PP)) {
     if (is.null(vecchia_approx)) {
       stop("PP provided, vecchia_approx should be provided too")
     }
-    if(!is.null(X)){if ((nrow(X) != nrow(PP$vecchia_locs)) & (!permutate_PP_to_obs)) {
-      stop("X should have the same number of rows as locations in vecchia (permutate_PP_to_obs = FALSE)")
+    if(!is.null(X)){if ((nrow(X) != nrow(PP$vecchia_locs)) & (!permute_PP_to_obs)) {
+      stop("X should have the same number of rows as locations in vecchia (permute_PP_to_obs = FALSE)")
     }}
-    if(!is.null(X)){if ((nrow(X) != vecchia_approx$n_obs) & (permutate_PP_to_obs)) {
-      stop("X should have the same number of rows as observations in vecchia (permutate_PP_to_obs = TRUE)")
+    if(!is.null(X)){if ((nrow(X) != vecchia_approx$n_obs) & (permute_PP_to_obs)) {
+      stop("X should have the same number of rows as observations in vecchia (permute_PP_to_obs = TRUE)")
     }}
   
     if (vecchia_approx$n_locs != nrow(PP$vecchia_locs)) {
@@ -332,7 +332,7 @@ xPPCrossprod <- function(X,
   res <- NULL
   if(!is.null(X)){res <- crossprod(x = X, y = Y)}
   if (!is.null(PP)) {
-    if (permutate_PP_to_obs) {
+    if (permute_PP_to_obs) {
       Y <- vecchia_approx$locs_match_matrix %*% Y
     }
     res <-
@@ -351,7 +351,7 @@ noiseVar <- function(X, PP, vecchia_approx, noise_beta){
   return(exp(as.vector(xPPMultRight(
     X = X, PP = PP,
     vecchia_approx = vecchia_approx, Y = noise_beta,
-    permutate_PP_to_obs = TRUE
+    permute_PP_to_obs = TRUE
   ))))
 }
 

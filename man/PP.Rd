@@ -44,11 +44,11 @@ If so, the knots will be reordered using `GpGp::order_maxmin`}
 
 \item{x}{an object of class PP, create with `createPP`}
 
-\item{mar_var_loss}{boolean, default to TRUE. Should loss of margine variance be computed and plotted ?}
+\item{mar_var_loss}{boolean, default to TRUE. Should loss of marginal variance be computed and plotted ?}
 
 \item{samples}{logical, default to TRUE. Also show samples that could be produced by the PP ?}
 
-\item{separate}{logical(default to FALSE). Should the plots be printed separatly ?}
+\item{separate}{logical(default to FALSE). Should the plots be printed separately ?}
 }
 \value{
 An object of class `PP`.

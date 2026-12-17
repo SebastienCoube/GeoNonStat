@@ -16,7 +16,7 @@ plotEstimation(
 \item{object}{an object of class \code{GeoNonStat}}
 
 \item{estimation}{an output of the estimation function on object. 
-If time consuming, it is adviced to pre-compute estimation and pass it as 
+If time consuming, it is advised to pre-compute estimation and pass it as 
 an argument. Default to NULL otherwise (recomputed before plot)}
 
 \item{which_parameter}{parameter to plot, default to NULL.
@@ -38,7 +38,7 @@ plotEstimation(object = processedGnsDemo,
                          which_parameter = "field", which_summary = "mean")
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotPrediction}}, 
+Other useful visualization functions: \code{\link{plotPrediction}}, 
 \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 \code{\link{plotRecords}}
 }

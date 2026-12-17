@@ -9,7 +9,7 @@ noiseBetaDensGrad <- function(noise_beta, noise_var,
       log_scale = noise_log_scale
     ) # normal prior
     - xPPCrossprod(
-      X = noise_X$X, hm_noise$PP, vecchia_approx = vecchia_approx, permutate_PP_to_obs = TRUE,
+      X = noise_X$X, hm_noise$PP, vecchia_approx = vecchia_approx, permute_PP_to_obs = TRUE,
       Y =
         (
           +.5 # determinant part of normal likelihood
@@ -45,7 +45,7 @@ noisePPLogLikGrad <- function(noise_var,
                              hm_noise, vecchia_approx){
   return(
     - xPPCrossprod(
-      X = NULL, hm_noise$PP, vecchia_approx = vecchia_approx, permutate_PP_to_obs = TRUE,
+      X = NULL, hm_noise$PP, vecchia_approx = vecchia_approx, permute_PP_to_obs = TRUE,
       Y =
         (
           +.5 # determinant part of normal likelihood

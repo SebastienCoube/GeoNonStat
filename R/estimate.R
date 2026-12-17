@@ -143,7 +143,7 @@ estimate.GeoNonStat <- function(object, burn_in = 0.3, ...) {
         X = NULL, vecchia_approx = object$vecchia_approx, 
         PP = object$hierarchical_model$noise$PP, 
         Y = t(samples$noise_beta[i, -seq(object$covariates$noise_X$n_regressors),drop=F]),
-        permutate_PP_to_obs = F
+        permute_PP_to_obs = F
       )
     }
     gc()

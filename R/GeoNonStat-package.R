@@ -7,7 +7,7 @@
 #' linear model.
 #' Spatial auto-correlation of the data is captured using a possibly
 #' non-stationary Nearest Neighbor Gaussian process.
-#' Independent observation noise is captured using a possibly heteroskedastic
+#' Independent observation noise is captured using a possibly heteroscedastic
 #' Gaussian noise.
 #' The complexity levels of the Gaussian Process and the observation noise are
 #' specified by the user through an interpretable parametrization.

@@ -371,7 +371,7 @@ rangeBetaDensGradS <- function(
     # normal prior derivative
     - xPPCrossprod(
       X = range_X$X_locs, PP = hierarchical_model$range$PP,
-      permutate_PP_to_obs = FALSE,
+      permute_PP_to_obs = FALSE,
       vecchia_approx = vecchia_approx,
       Y = # Jacobian of range field wrt range_beta
         t( # natural gradient of obs likelihood wrt range field
@@ -439,7 +439,7 @@ rangeBetaDensGradA <- function(
     ) # normal prior
     - xPPCrossprod(
       X = range_X$X_locs, vecchia_approx = vecchia_approx,
-      permutate_PP_to_obs = FALSE,
+      permute_PP_to_obs = FALSE,
       PP = hierarchical_model$range$PP,
       Y = # Jacobian of range field wrt range_beta
         t(

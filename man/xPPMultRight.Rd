@@ -4,13 +4,7 @@
 \alias{xPPMultRight}
 \title{Multiply the concatenation of a matrix of covariates and a PP by a matrix}
 \usage{
-xPPMultRight(
-  X = NULL,
-  PP = NULL,
-  vecchia_approx,
-  Y,
-  permutate_PP_to_obs = FALSE
-)
+xPPMultRight(X = NULL, PP = NULL, vecchia_approx, Y, permute_PP_to_obs = FALSE)
 }
 \arguments{
 \item{X}{a matrix of covariates who will be multiplied by the first rows of Y}
@@ -21,7 +15,7 @@ xPPMultRight(
 
 \item{Y}{the matrix who multiplies the covariates and the PP}
 
-\item{permutate_PP_to_obs}{logical, default to FALSE. Permutate PP ?}
+\item{permute_PP_to_obs}{logical, default to FALSE. Permute PP ?}
 }
 \value{
 a matrix

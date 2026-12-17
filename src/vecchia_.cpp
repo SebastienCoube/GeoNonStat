@@ -531,7 +531,7 @@ void vecchia_predict(
   
 #pragma omp parallel for
   for (int i = 0; i < n_pred; i++) {
-    // index 0 = the predicted location (child), 1..m = its neighbours in locs
+    // index 0 = the predicted location (child), 1..m = its neighbors in locs
     const int bsize = m + 1;
     arma::mat locsub(2, bsize);
     arma::mat rs(exprange.n_rows, bsize);

@@ -41,7 +41,7 @@ The model has three parts:
 
 - a **linear model** linking the observed variable to explanatory variables (the fixed effects);
 - a **spatial Gaussian process** capturing spatial auto-correlation. Its range (and possibly its anisotropy) can vary in space, as a function of covariates and/or of a Predictive Process (PP);
-- an **independent Gaussian noise**. Its variance can vary in space too (heteroskedasticity).
+- an **independent Gaussian noise**. Its variance can vary in space too (heteroscedasticity).
 
 The model is fitted with MCMC, using a Vecchia approximation to scale to large data sets.
 
@@ -262,7 +262,7 @@ myobj$records <- vignette_fit$records
 
 ## Convergence diagnostics
 
-`plotRecords()` draws the trace of the high-level parameters for each chain (the first `burn_in` proportion of iterations is greyed out):
+`plotRecords()` draws the trace of the high-level parameters for each chain (the first `burn_in` proportion of iterations is removed):
 
 ```{r trace, fig.height = 10}
 plotRecords(myobj)

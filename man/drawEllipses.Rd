@@ -9,7 +9,7 @@ drawEllipses(object, prediction_block, correlation_level = 0.1)
 \arguments{
 \item{object}{a GeoNonstat object}
 
-\item{prediction_block}{block of prediction on wich to draw ellipses, usually an element of 
+\item{prediction_block}{block of prediction on which to draw ellipses, usually an element of 
 the output of `predict.GeoNonStat`}
 
 \item{correlation_level}{numeric value, between 0 and 1, resize the ellipses according 
@@ -33,7 +33,7 @@ plotPointillistPainting(locs = locs, field = X[,1], cex=20)
 drawEllipses(processedGnsDemo, prediction_block = testpredictions$test_close, 0.3)
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotEstimation}}, 
+Other useful visualization functions: \code{\link{plotEstimation}}, 
 \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 \code{\link{plot.PP}}, \code{\link{plotRecords}}
 }

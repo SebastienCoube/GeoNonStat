@@ -213,7 +213,7 @@ test_that("xPPCrossprod with PP and permute obs", {
   expect_error(
     res3 <- xPPCrossprod(X = X, PP = pepito_test, Y = Y, 
                          vecchia_approx = vecchia_test, 
-                         permutate_PP_to_obs = TRUE),
+                         permute_PP_to_obs = TRUE),
     NA
   )
   expect_true(is(res3, "matrix"))
@@ -233,7 +233,7 @@ test_that("xPPCrossprod with PP and permute obs", {
 #       X = X,
 #       PP = pepito_test,
 #       Y = Y,
-#       vecchia_approx = vecchia_test, permutate_PP_to_obs = FALSE
+#       vecchia_approx = vecchia_test, permute_PP_to_obs = FALSE
 #     ),
 #     "Y should have"
 #   )
@@ -244,7 +244,7 @@ test_that("xPPCrossprod with PP and permute obs", {
 #       PP = NULL,
 #       Y = matrix(rep(c(0.5, 1, 1.1, 0.2), 2), nrow = 2),
 #       vecchia_approx = vecchia_approx,
-#       permutate_PP_to_obs = FALSE
+#       permute_PP_to_obs = FALSE
 #     ),
 #     NA
 #   )
@@ -257,7 +257,7 @@ test_that("xPPCrossprod with PP and permute obs", {
 #     resmr <- xPPMultRight(X = NULL, PP = pepito_test, 
 #                           Y = matrix(rnorm(250), nrow = 10), 
 #                           vecchia_approx = vecchia_test, 
-#                           permutate_PP_to_obs = FALSE),
+#                           permute_PP_to_obs = FALSE),
 #     NA
 #   )
 #   expect_true(is(resmr, "matrix"))
@@ -269,7 +269,7 @@ test_that("xPPCrossprod with PP and permute obs", {
 #     resmr <- xPPMultRight(X = X, PP = pepito_test,
 #                           Y = matrix(nrow(X)*5, nrow = nrow(X)), 
 #                           vecchia_approx = vecchia_test, 
-#                           permutate_PP_to_obs = FALSE),
+#                           permute_PP_to_obs = FALSE),
 #     NA
 #   )
 #   expect_true(is(resmr, "matrix"))

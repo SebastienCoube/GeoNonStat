@@ -166,6 +166,6 @@ X_by_obs = cbind(1, vecchia_approx$observed_locs, rnorm(vecchia_approx$n_obs))
 res5 <- xPPMultRight(X = NULL, PP = PP, 
                       Y = diag(1, PP$n_knots), 
                       vecchia_approx = vecchia_approx,
-                      permutate_PP_to_obs = T
+                      permute_PP_to_obs = T
                       )
 

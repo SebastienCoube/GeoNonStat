@@ -2,11 +2,11 @@
 
 **Hierarchical Nonstationary Nearest Neighbor Gaussian Process models for spatial data.**
 
-`GeoNonStat` is an R package for modelling a variable observed at point locations in a 2D, geographic space. It fits a hierarchical Bayesian model with three components:
+`GeoNonStat` is an R package for modeling a variable observed at point locations in a 2D geographic space. It fits a hierarchical Bayesian model with three components:
 
 - **Fixed effects**: a linear model links the variable to explanatory covariates.
 - **A spatial Gaussian process**: it captures spatial auto-correlation. Its range, and optionally its anisotropy, can vary in space with covariates and/or a Predictive Process. This means the field can be *non-stationary*.
-- **An independent Gaussian noise**: its variance can also vary in space (heteroskedasticity).
+- **An independent Gaussian noise**: its variance can also vary in space (heteroscedasticity).
 
 You set the complexity of the spatial process and of the noise through an interpretable parametrization. The model is fitted by MCMC. A Vecchia (Nearest Neighbor Gaussian Process) approximation lets it scale to tens of thousands of observations.
 

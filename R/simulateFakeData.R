@@ -401,7 +401,7 @@ simulateGnsData <- function(gns_simulator,
       gns_params$noise_X_coeff,
       gns_params$noise_PP_coeff
     ),
-    permutate_PP_to_obs = TRUE
+    permute_PP_to_obs = TRUE
   )
   compressed_chol <- array(0,
     dim = c(

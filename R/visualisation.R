@@ -1,9 +1,9 @@
-#' Create visualisations for a PP object, according to the vecchia_approx that produced it.
+#' Create visualizations for a PP object, according to the vecchia_approx that produced it.
 #' @param x an object of class PP, create with `createPP`
 #' @param ... additional arguments (unused)
-#' @param mar_var_loss boolean, default to TRUE. Should loss of margine variance be computed and plotted ?
+#' @param mar_var_loss boolean, default to TRUE. Should loss of marginal variance be computed and plotted ?
 #' @param samples logical, default to TRUE. Also show samples that could be produced by the PP ? 
-#' @param separate logical(default to FALSE). Should the plots be printed separatly ?
+#' @param separate logical(default to FALSE). Should the plots be printed separately ?
 #'
 #' @returns NULL
 #' @rdname PP
@@ -319,7 +319,7 @@ getColorsCat <- function(n, alpha = FALSE) {
 #' @param legend logical, default to TRUE. Add legend ?
 #' @param ... additional graphical parameters, sent to `plot` or,
 #' if `add=TRUE`, to `points`
-#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' @seealso Other useful visualization functions: \code{\link{plotEstimation}}, 
 #' \code{\link{plotPrediction}}, \code{\link{drawEllipses}}, \code{\link{plot.PP}},
 #' \code{\link{plotRecords}}
 #' @returns a plot component (a `plot` if `add == FALSE`, `points` if `add ==TRUE`)
@@ -401,11 +401,11 @@ pointillistColorscale <- function(field, scalename = "",
 
 #' Plots range ellipses for nonstationary covariance functions. Default is 0.1 correlation.
 #' @param object a GeoNonstat object
-#' @param prediction_block block of prediction on wich to draw ellipses, usually an element of 
+#' @param prediction_block block of prediction on which to draw ellipses, usually an element of 
 #' the output of `predict.GeoNonStat`
 #' @param correlation_level numeric value, between 0 and 1, resize the ellipses according 
 #' to correlation of the spatial kernel. Default to .1
-#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' @seealso Other useful visualization functions: \code{\link{plotEstimation}}, 
 #' \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 #' \code{\link{plot.PP}}, \code{\link{plotRecords}}
 #' @returns a plot object
@@ -483,7 +483,7 @@ ellipseMahalanobis <- function(Sigma, x) {
 #' statistics of the summaries of the prediction object : 
 #' "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
-#' @seealso Other useful visualisation functions: \code{\link{plotEstimation}}, 
+#' @seealso Other useful visualization functions: \code{\link{plotEstimation}}, 
 #' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 #' \code{\link{plotRecords}}
 #' @returns a plot
@@ -519,14 +519,14 @@ plotPrediction <- function(
 #'
 #' @param object an object of class \code{GeoNonStat}
 #' @param estimation an output of the estimation function on object. 
-#' If time consuming, it is adviced to pre-compute estimation and pass it as 
+#' If time consuming, it is advised to pre-compute estimation and pass it as 
 #' an argument. Default to NULL otherwise (recomputed before plot)
 #' @param which_parameter parameter to plot, default to NULL.
 #' Should be one of `names(estimation)`
 #' @param which_summary summary to plot, default to "mean". On of the available 
 #' statistics of estimation object : "mean", "sd", "median", "q 2.5\%" or "q 97.5\%".
 #' @param main character, title of the plot. 
-#' @seealso Other useful visualisation functions: \code{\link{plotPrediction}}, 
+#' @seealso Other useful visualization functions: \code{\link{plotPrediction}}, 
 #' \code{\link{plotPointillistPainting}}, \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 #' \code{\link{plotRecords}}
 #' @returns a plot

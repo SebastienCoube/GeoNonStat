@@ -10,7 +10,7 @@
 #' @param iter_start integer, iteration where to start (if some iterations are 
 #' already computed, begin after the last one)
 #'
-#' @returns a list containaing last state and records of parameters for each
+#' @returns a list containing last state and records of parameters for each
 #' MCMC iteration
 #' @export
 #' @keywords internal
@@ -205,11 +205,11 @@ GeoNonStatMcmc <- function(
 
 
 
-#' Run the MCMC on a `GeoNonStat` object, but will stop automatically if required contitions are statisfied
+#' Run the MCMC on a `GeoNonStat` object, but will stop automatically if required conditions are satisfied
 #'
 #' @param object an object of class `GeoNonStat`
 #' @param n_threads_per_chain numeric, number of threads by markov chain, default to 5
-#' @param satisfying_ESS numeric, ESS to statisfy, default to 100
+#' @param satisfying_ESS numeric, ESS to satisfy, default to 100
 #' @param satisfying_Gelman_Rubin numeric, Gelman_Rubin criteria to satisfy, default to 1.1, 
 #' @param iter_per_step numeric, iterations per step before recomputing the criteriums. Default to 500.
 #' @param burn_in  numeric, value, between 0 and 1. Gives the proportion of

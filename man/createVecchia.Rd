@@ -19,12 +19,12 @@ a list of Vecchia approximation objects and metadata.
   \item{\code{observed_locs}}{Observed locations}
   \item{\code{locs}}{Unique locations}
   \item{\code{t_locs}}{t(locs)}
-  \item{\code{locs_match}}{matching observed locations with reordered, unrepeated locations}
+  \item{\code{locs_match}}{matching observed locations with reordered, deduplicated locations}
   \item{\code{locs_match_matrix}}{locs_match as a Sparse Matrix}
-  \item{\code{hctam_scol}}{for a given unrepeated location, tell which observations correspond}
+  \item{\code{hctam_scol}}{for a given unique location, tell which observations correspond}
   \item{\code{hctam_scol_1}}{sapply(hctam_scol, function(x) x[1])}
   \item{\code{obs_per_loc}}{count how many observations correspond to one location))}
-  \item{\code{NNarray}}{nearest neighbours for Vecchia approximation}
+  \item{\code{NNarray}}{nearest neighbors for Vecchia approximation}
   \item{\code{sparse_chol_i}}{sparse_mat at i+1}
   \item{\code{sparse_chol_p}}{sparse_mat at p}
   \item{\code{sparse_chol_x_reorder}}{sparse_chol_x_reorder}

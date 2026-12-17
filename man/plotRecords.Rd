@@ -12,7 +12,7 @@ plotRecords(object, burn_in = 0.3, keep = "nofield", colors = NULL)
 \item{burn_in}{numeric, value, between 0 and 1. Gives the proportion of
 first records that should be removed. Default to 0.1}
 
-\item{keep}{names of paramaters to plot. Can also be '"all"', 
+\item{keep}{names of parameters to plot. Can also be '"all"', 
 to keep all parameters, or '"nofield"'  to keep all parameters, 
 except the 'field.'}
 
@@ -27,7 +27,7 @@ Trace the records of a processed GeoNonStat object
 plotRecords(processedGnsDemo)
 }
 \seealso{
-Other useful visualisation functions: \code{\link{plotEstimation}},
+Other useful visualization functions: \code{\link{plotEstimation}},
 \code{\link{plotPrediction}}, \code{\link{plotPointillistPainting}}, 
 \code{\link{plot.PP}}, \code{\link{drawEllipses}},
 }
