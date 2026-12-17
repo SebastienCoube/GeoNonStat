@@ -11,3 +11,5 @@ src/*.so
 !Architecture.png
 .positai
 Rplots.pdf
+docs/
+pkgdown/
