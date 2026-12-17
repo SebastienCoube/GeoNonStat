@@ -2,9 +2,12 @@ Package: GeoNonStat
 Type: Package
 Title: Hierarchical Nonstationary Nearest Neighbor Gaussian Process
 Version: 0.99
-Date: 2021-04-20
-Author: Seb Coube-Sisqueille
-Maintainer: Seb Coube-Sisqueille <scoube@univ-pau.fr>
+Date: 2026-12-17
+Authors@R: c(
+    person("Sebastien", "Coube-Sisqueille", email = "sebastien.coube@inrae.fr",
+           role = c("aut", "cre")),
+    person("Elise", "Maigné", role = "aut"),
+    person("Sudipto", "Banerjee", role = "aut"))
 Description: 
   Hierarchical Nonstationary Nearest Neighbor Gaussian Process. 
   This package allows to model observations with point coordinates in a 2D, 
@@ -47,7 +50,6 @@ LinkingTo:
     Rcpp, 
     RcppArmadillo
 NeedsCompilation: yes
-Packaged: 2024-05-11 10:46:56 UTC; scs
 Suggests: 
     rmarkdown, knitr, testthat (>= 3.0.0)
 Config/testthat/edition: 3
