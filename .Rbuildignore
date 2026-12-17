@@ -10,3 +10,7 @@ NDVI_real_data_analysis_fine/
 vignettes_old/
 ^README\.md$
 man/figures/logo.png
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^\.github$
