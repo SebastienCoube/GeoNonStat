@@ -702,14 +702,19 @@ processStates <- function(hm,
     momenta$noise_log_scale <- rnorm(1)
   }
   params$noise_beta[1] <- hm$noise$beta0_mean + hm$noise$beta0_sd * rnorm(1)
-  params$noise_beta[-1] <- rnorm(length(params$noise_beta[-1]), 0, .2)
+  params$noise_beta[-1] <- rnorm(length(params$noise_beta[-1]), 0, 5)
+  stuff$noise_var <- Inf
+  while(any(stuff$noise_var > 1e3 * exp(params$noise_beta[1]))){
+    params$noise_beta[-1] <- .5 * params$noise_beta[-1]
+    # effective variance field, shall be used in density computations
+    stuff$noise_var <- noiseVar(
+      X = covariates$noise_X$X, PP = hm$noise$PP,
+      vecchia_approx = vecchia_approx, noise_beta = params$noise_beta)
+  }
+  # Fisher matrix
   stuff$noise_beta_empirical_fisher <- matrix(0, length(params$noise_beta), length(params$noise_beta))
   # momenta
   momenta$noise_beta <- rnorm(length(params$noise_beta))
-  # effective variance field, shall be used in density computations
-  stuff$noise_var <- noiseVar(
-    X = covariates$noise_X$X, PP = hm$noise$PP,
-    vecchia_approx = vecchia_approx, noise_beta = params$noise_beta)
   
   # fisher mat
   stuff$noise_beta_empirical_fisher <- matrix(0, length(params$noise_beta), length(params$noise_beta))

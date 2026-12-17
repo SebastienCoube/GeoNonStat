@@ -154,7 +154,7 @@ noiseBeta <- function(state, hm_noise, noise_X, vecchia_approx, iter, iter_start
     fisher_record$ratio <- c(fisher_record$ratio, ratio)
     fisher_record$dens_grad <- cbind(fisher_record$dens_grad, dens_grad)
     fisher_record$dens_grad_back <- cbind(fisher_record$dens_grad_back, new_dens_grad)
-    if (!is.nan(ratio)) {
+    if (!is.nan(ratio) & all(is.finite(new_noise_var))) {
       if (log(runif(1)) < ratio) {
         state$ker_var$noise_beta_mala <- updateKernel(
           iter = iter,
@@ -289,7 +289,7 @@ noiseLogScaleAncillary <- function(state, hierarchical_model, vecchia_approx,
     
      # Metropolis ####
      ratio <- proposed_dens - current_dens + proposed_momentum_dens - current_momentum_dens
-     if (!is.nan(ratio)) {
+     if (!is.nan(ratio) & all(is.finite(new_noise_var))) {
        if (log(runif(1)) < ratio) {
          # increasing stepsize if acceptance
          state$ker_var$noise_log_scale <- updateKernel(

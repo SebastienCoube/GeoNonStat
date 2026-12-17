@@ -61,7 +61,8 @@ runOneChainMcmc <- function(
       vecchia_approx = vecchia_approx, observed_field = observed_field,
       iter = iter, num_threads = num_threads
     )$field
-    res <- updateBeta(state$params, state$stuff, covariates$X, vecchia_approx, observed_field)
+    res <- updateBeta(params = state$params, stuff = state$stuff, X = covariates$X, 
+                      vecchia_approx = vecchia_approx, observed_field = observed_field)
     state$params <- res$params
     state$stuff$lm_fit <- res$stuff$lm_fit; state$stuff$lm_residuals <- res$stuff$lm_residuals
     

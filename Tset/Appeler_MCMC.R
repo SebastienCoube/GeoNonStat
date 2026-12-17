@@ -10,7 +10,10 @@ observed_locs = cbind(runif(nlocs), runif(nlocs))[c(seq(nlocs), sample(seq(nlocs
 vecchia_approx = createVecchia(observed_locs, m = 6)
 set.seed(2)
 
-X = as.data.frame(cbind(vecchia_approx$locs[vecchia_approx$locs_match,1], vecchia_approx$observed_locs[,1] + rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs))))
+
+X_sd <- 1e4
+
+X = X_sd * as.data.frame(cbind(vecchia_approx$locs[vecchia_approx$locs_match,1], vecchia_approx$observed_locs[,1] + rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs)), rnorm(nrow(observed_locs))))
 
 PP_range = createPP(vecchia_approx, matern_range = .5, plot = F)
 PP_noise = createPP(vecchia_approx, matern_range = .2)
@@ -39,7 +42,8 @@ coeff_list = createGnsSimulatorParameters(
 coeff_list$range_X_coeff[] = 0
 #coeff_list$range_PP_coeff[] = 0
 coeff_list$range_X_coeff[1,1] = -3.5
-coeff_list$noise_X_coeff[-1] = .1*rnorm(4)
+coeff_list$noise_X_coeff[-1] = rnorm(4) / X_sd
+coeff_list$X_coeff[-1] = rnorm(4) / X_sd
 set.seed(2)
 fake_data = simulateGnsData(gns_simulator = gns_simulator, gns_params = coeff_list)
 plotPointillistPainting(vecchia_approx$locs, fake_data$hidden_fields$latent_field, cex= .7, pch= 15)
@@ -65,8 +69,8 @@ summary(geo_non_stat)
 
 # dark stuff
 
-
-# # # # ### # #Run MCMC chain for 40 iterations
+# 
+# # # # # ### # #Run MCMC chain for 40 iterations
 #    list2env(geo_non_stat, environment())
 #    state = geo_non_stat$states$chain_1
 #    #state$params$range_log_scale[1] = 0
@@ -78,13 +82,13 @@ summary(geo_non_stat)
 #    seed=  1
 #    range_X = covariates$range_X
 #    noise_X = covariates$noise_X
-#    
+# 
 #    samples = runOneChainMcmc(
-#     covariates = covariates, observed_field = observed_field, 
-#     hierarchical_model = hierarchical_model, vecchia_approx = vecchia_approx, 
+#     covariates = covariates, observed_field = observed_field,
+#     hierarchical_model = hierarchical_model, vecchia_approx = vecchia_approx,
 #     state = state, n_iterations = 500, num_threads = 8, iter_start = 100
 #    )
-#  #  
+#  #
 # plotPointillistPainting(vecchia_approx$locs, params$field, main = "sampled", pch = 16, cex=  1)
 # plotPointillistPainting(vecchia_approx$locs, fake_data$latent_field, main = "true", pch = 16, cex=  1)
 # plotPointillistPainting(vecchia_approx$observed_locs, log(samples$state$stuff$noise_var), main = "sampled log noise var", pch = 16, cex=  1)
