@@ -83,7 +83,7 @@ vignette("Vignette", package = "GeoNonStat")
 
 ## Authors
 
-Sébastien Coube-Sisqueille and Elise Maigné.
+Sébastien Coube-Sisqueille, Elise Maigné and Sudipto Banerjee.
 
 ## License
 

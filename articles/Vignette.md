@@ -238,7 +238,7 @@ myobj <- GeoNonStat(
   range_PP = my_PP
 )
 #> The log - marginal variance (log_scale) bounds for the PP who describes the range parameters were automatically set to (-4, 3)
-#> Setup done, 0.474924564361572 s elapsed
+#> Setup done, 0.516485214233398 s elapsed
 summary(myobj)
 #> GeoNonStat object with:
 #>  6155 observations on 5744 distinct locations
