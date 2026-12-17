@@ -6,6 +6,7 @@ deps_*.png
 src/*.o
 src/*.so
 *.png
+!man/figures/logo.png
 !vignettes/*.png
 !Architecture.png
 .positai

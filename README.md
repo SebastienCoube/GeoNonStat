@@ -1,4 +1,4 @@
-# GeoNonStat
+# GeoNonStat <img src="man/figures/logo.png"  alt="GeoNonStat Lolo" align="right" style="height: 139px !important; width: auto !important;" />
 
 **Hierarchical Nonstationary Nearest Neighbor Gaussian Process models for spatial data.**
 

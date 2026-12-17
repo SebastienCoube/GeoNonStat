@@ -35,13 +35,13 @@ field_data <- simulateGnsData(simulator, params, num_threads = 1)
 locs <- field_data$observed$locs
 field <- field_data$observed$observed_field
 
-# dir.create("man/figures", recursive = TRUE, showWarnings = FALSE)
-# png("man/figures/logo.png", width = 1040, height = 1200, res = 300, bg = "transparent")
+dir.create("man/figures", recursive = TRUE, showWarnings = FALSE)
+png("man/figures/logo.png", width = 605, height = 507, res = 96, bg = "transparent")
 par(mar = c(0, 0, 0, 0))
 plot(NA, xlim = c(-.87, .87), ylim = c(-1, 1), asp = 1,
      axes = FALSE, xlab = NA, ylab = NA)
 polygon(hexagon, col = "white", border = NA)
-plotPointillistPainting(locs, field, add = TRUE, alpha = TRUE, cex = 6)
+plotPointillistPainting(locs, field, add = TRUE, alpha = TRUE, cex = 9)
 text(0, 0, "GeoNonStat", cex = 3, font = 2, col = "#222222")
-polygon(hexagon * .985, border = "#222222", lwd = 4)
-# dev.off()
+polygon(hexagon * .985, border = "#222222", lwd = 8)
+dev.off()
