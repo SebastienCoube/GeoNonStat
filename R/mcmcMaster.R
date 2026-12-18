@@ -68,11 +68,6 @@ runOneChainMcmc <- function(
     
     # Range beta ###############################
     if (iter + iter_start > begin_range_update) {
-      state$params$field <- updateLatentField(
-        state = state, hierarchical_model = hierarchical_model,
-        vecchia_approx = vecchia_approx, observed_field = observed_field,
-        iter = iter, num_threads = num_threads
-      )$field
       state <- rangeBetaS(
          state, hierarchical_model, vecchia_approx, 
          range_X = covariates$range_X, iter, iter_start, num_threads,
@@ -87,11 +82,6 @@ runOneChainMcmc <- function(
     # Variance of the  range PP ###############################
     if (iter + iter_start > begin_range_update) {
       if(!is.null(hierarchical_model$range$PP)){
-        state$params$field <- updateLatentField(
-          state = state, hierarchical_model = hierarchical_model,
-          vecchia_approx = vecchia_approx, observed_field = observed_field,
-          iter = iter, num_threads = num_threads
-        )$field
         state <- rangeLogScaleS(
           state = state, hierarchical_model = hierarchical_model, 
           vecchia_approx = vecchia_approx, range_X = covariates$range_X, 
@@ -109,11 +99,6 @@ runOneChainMcmc <- function(
       }
     }
     # Noise beta ###############################
-    state$params$field <- updateLatentField(
-      state = state, hierarchical_model = hierarchical_model,
-      vecchia_approx = vecchia_approx, observed_field = observed_field,
-      iter = iter, num_threads = num_threads
-    )$field
     state <- noiseBeta(state, hm_noise = hierarchical_model$noise, 
                        noise_X = covariates$noise_X, 
                        vecchia_approx, iter, iter_start, 
@@ -121,11 +106,6 @@ runOneChainMcmc <- function(
     
     # Noise log scale ###############################
     if (!is.null(hierarchical_model$noise$PP)) {
-      state$params$field <- updateLatentField(
-        state = state, hierarchical_model = hierarchical_model,
-        vecchia_approx = vecchia_approx, observed_field = observed_field,
-        iter = iter, num_threads = num_threads
-      )$field
       state$params$noise_log_scale <- updateVarPPSuff(
         hm4params = hierarchical_model$noise,
         beta4params = state$params$noise_beta,

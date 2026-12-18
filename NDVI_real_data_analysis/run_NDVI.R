@@ -38,7 +38,7 @@ print(run_design)
 scores <- NULL
 
 i=1
-for (i in seq(1, 4)) {
+for (i in seq(2, 4)) {
   noise_PP <- NULL
   if (run_design[i, "heterosk noise"]) noise_PP <- PP_small
   range_PP <- NULL
@@ -68,7 +68,7 @@ for (i in seq(1, 4)) {
   )
   future::plan(strategy = "sequential")
   # predict on test sets
-  prediction <- predict.GeoNonStat(
+  prediction <- predict(
     object = geo_non_stat,
     new_data_lists = train_test_split[c("test_close", "test_far")],
     num_threads = n_threads, burn_in = .3
